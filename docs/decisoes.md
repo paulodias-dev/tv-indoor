@@ -35,6 +35,16 @@ As decisões abaixo consolidam a conversa de concepção e o PR #1. A data de co
 | DEC-029 | Pendente | Domínios, credenciais, serviços de deploy, workers, e-mail, versão MySQL suportada, dispositivos-alvo, limites de carga/custo, homologação jurídica e operacional. |
 | DEC-030 | Pendente | Política de faturas múltiplas, estorno/chargeback, mudança de plano com cotas excedidas, ciclo e tributos; definir antes da cobrança produtiva. |
 | DEC-031 | Pendente | Duração máxima de imagem com música (30 s foi apenas sugestão), critério de ordenação de fallback múltiplo, threshold de aviso de comunicação atrasada; parametrizar e validar. |
+| DEC-032 | Aprovado tecnicamente nesta implementação | Para o painel web, a autenticação humana usa sessão stateful do Laravel/Fortify com cookie HttpOnly, Sanctum para o fluxo SPA/CSRF e revogação por auth_version; não usa JWT neste momento. O player terá credencial própria quando a ME-04 for implementada. Motivo: o painel e a API operam sob o mesmo domínio/proxy, e a sessão stateful permite revogação imediata sem inventar refresh/revogação de token. A decisão não libera bearer token nem substitui a futura decisão de credencial da TV. |
 
 ## Registro de mudança
 Para qualquer nova decisão: ID, data, autor da aprovação, regra anterior, regra nova, razão, módulos e contratos afetados, migração dos dados, testes e PR. Não transformar proposta/pêndencia em aprovação por conveniência.
+
+## ADR-032 — Sessão stateful no painel e Sanctum para CSRF
+
+- Contexto: a proposta inicial mencionava JWT para usuários, mas o painel React é um SPA servido por proxy de mesma origem e precisa de logout, invalidação por conta, troca de senha e alteração de permissão refletida em sessão aberta.
+- Decisão: usar Laravel Fortify para login/logout, 2FA e reset; sessão web criptografada em banco; Sanctum statefulApi para o cookie CSRF; rotas autenticadas usam explicitamente auth:web. O cliente React nunca armazena token de acesso.
+- Controles: cookies HttpOnly/SameSite conforme ambiente, X-XSRF-TOKEN em mutações, auth_version inteiro incrementado em troca de senha, alteração sensível, ativação/desativação e revogação; usuário inativo ou fora da janela perde a sessão. Rate limits separados para login, reset e 2FA.
+- Consequência: não há endpoint de refresh JWT no painel. Autenticação de TV, pareamento e tokens próprios continuam bloqueados para a ME-04 e não devem reutilizar a sessão humana.
+- Reversão: uma mudança para tokens só pode ocorrer com novo ADR, biblioteca mantida, modelo de revogação, testes de replay/rotação e atualização do OpenAPI.
+

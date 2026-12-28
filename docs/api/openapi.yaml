@@ -1,0 +1,549 @@
+openapi: 3.1.0
+info:
+  title: TV Indoor API
+  version: 1.0.0-me01
+  description: >
+    Contrato executável da fundação ME-01. O painel usa sessão web stateful
+    do Laravel/Fortify e Sanctum para CSRF. Não existe bearer JWT para usuários
+    humanos neste contrato. Rotas do player serão adicionadas na ME-04.
+servers:
+  - url: /
+    description: Mesma origem do painel/proxy
+tags:
+  - name: Health
+  - name: Auth
+  - name: Account
+  - name: Users
+  - name: Roles
+  - name: Scope
+  - name: Settings
+  - name: Audit
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Liveness da API
+      operationId: health
+      responses:
+        '200':
+          description: API respondeu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /sanctum/csrf-cookie:
+    get:
+      tags: [Auth]
+      summary: Inicia o cookie CSRF da SPA
+      operationId: csrfCookie
+      responses:
+        '204': { description: Cookie emitido; o status pode variar conforme a versão do Sanctum }
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Autentica uma conta humana
+      operationId: login
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 191 }
+                password: { type: string, format: password, minLength: 12 }
+      responses:
+        '200':
+          description: Sessão criada ou desafio TOTP pendente
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Me'
+                  - type: object
+                    required: [two_factor]
+                    properties: { two_factor: { type: boolean, const: true } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Encerra a sessão atual
+      operationId: logout
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Solicita recuperação sem enumerar e-mail
+      operationId: forgotPassword
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email, maxLength: 191 } }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Consome token de recuperação uma única vez
+      operationId: resetPassword
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, token, password, password_confirmation]
+              properties:
+                email: { type: string, format: email }
+                token: { type: string }
+                password: { type: string, format: password, minLength: 12 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/auth/two-factor-challenge:
+    post:
+      tags: [Auth]
+      summary: Conclui o desafio TOTP ou recovery code
+      operationId: twoFactorChallenge
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code: { type: string, minLength: 6, maxLength: 8 }
+                recovery_code: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/me:
+    get:
+      tags: [Account]
+      summary: Retorna a conta e permissões efetivas
+      operationId: getMe
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Conta atual
+          content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Account]
+      summary: Altera o nome da própria conta
+      operationId: updateMe
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string, maxLength: 150 } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/me/password:
+    put:
+      tags: [Account]
+      summary: Troca a senha e revoga sessões
+      operationId: changePassword
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: { type: string, format: password }
+                password: { type: string, format: password, minLength: 12 }
+                password_confirmation: { type: string, format: password }
+      responses:
+        '200': { $ref: '#/components/responses/Message' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/me/avatar:
+    get:
+      tags: [Account]
+      summary: Entrega o avatar privado da conta atual
+      operationId: getAvatar
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: JPEG privado, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Account]
+      summary: Faz crop quadrado e reencode do avatar
+      operationId: uploadAvatar
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar: { type: string, format: binary, description: JPEG/PNG/WebP, até 10 MB }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: Lista usuários dentro do escopo efetivo
+      operationId: listUsers
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string, maxLength: 150 } }
+        - { name: client_id, in: query, schema: { type: integer } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/UserPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Users]
+      summary: Cria usuário sem permitir escalação
+      operationId: createUser
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UserWrite' }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Users]
+      summary: Edita usuário dentro do escopo
+      operationId: updateUser
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UserWrite' }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Users]
+      summary: Faz soft delete e revoga a conta
+      operationId: deleteUser
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } }
+      responses:
+        '204': { description: Usuário removido logicamente }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/users/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Users]
+      summary: Ativa ou desativa usuário e invalida sessões
+      operationId: changeUserStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/roles:
+    get:
+      tags: [Roles]
+      summary: Lista papéis visíveis e permissões disponíveis
+      operationId: listRoles
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { content: { application/json: { schema: { type: object, required: [data, available_permissions], properties: { data: { type: array, items: { $ref: '#/components/schemas/Role' } }, available_permissions: { type: array, items: { type: string } } } } } } }
+    post:
+      tags: [Roles]
+      summary: Cria papel editável dentro da autoridade
+      operationId: createRole
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/RoleWrite' }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Role' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/roles/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Roles]
+      summary: Edita papel não protegido
+      operationId: updateRole
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/RoleWrite' }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Role' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/scopes/clients:
+    get:
+      tags: [Scope]
+      summary: Lista clientes acessíveis para escopo e seleção
+      operationId: listScopedClients
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string, maxLength: 150 } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ClientPage' } } } }
+  /api/v1/scopes/operators:
+    get:
+      tags: [Scope]
+      summary: Lista operadores disponíveis para atribuição
+      operationId: listOperators
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Operator' } } } } }
+  /api/v1/scopes/clients/{id}/assignments:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Scope]
+      summary: Consulta carteira de operadores
+      operationId: getAssignments
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { content: { application/json: { schema: { type: object, required: [user_ids], properties: { user_ids: { type: array, items: { type: integer } } } } } } }
+    put:
+      tags: [Scope]
+      summary: Substitui carteira de operadores
+      operationId: replaceAssignments
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [user_ids], properties: { user_ids: { type: array, items: { type: integer }, uniqueItems: true } } } } }
+      responses:
+        '200': { description: Carteira salva }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/settings:
+    get:
+      tags: [Settings]
+      summary: Lista parâmetros numéricos não secretos
+      operationId: listSettings
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Setting' } } } } }
+  /api/v1/settings/secrets:
+    get:
+      tags: [Settings]
+      summary: Lista apenas o estado configurado das integrações
+      operationId: secretStatus
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { content: { application/json: { schema: { type: array, items: { type: object, required: [key, configured], properties: { key: { type: string }, configured: { type: boolean } } } } } } }
+  /api/v1/settings/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, maxLength: 100 } }
+    put:
+      tags: [Settings]
+      summary: Atualiza parâmetro ou segredo cifrado
+      operationId: updateSetting
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [value], properties: { value: { oneOf: [{ type: integer }, { type: string }] } } } } }
+      responses:
+        '200': { description: Valor salvo sem devolver segredo }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/audit:
+    get:
+      tags: [Audit]
+      summary: Lista eventos de auditoria no escopo
+      operationId: listAudit
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tv-indoor-session
+      description: Nome real pode ser parametrizado por SESSION_COOKIE; cookie HttpOnly de sessão Laravel.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Valor decodificado do cookie XSRF-TOKEN, enviado em toda mutação SPA.
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+  requestBodies:
+    UserWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, email, password, role_id]
+            properties:
+              name: { type: string, maxLength: 150 }
+              email: { type: string, format: email, maxLength: 191 }
+              password: { type: string, format: password, minLength: 12 }
+              role_id: { type: integer, minimum: 1 }
+              client_id: { type: [integer, 'null'] }
+              access_hours: { type: [array, 'null'], maxItems: 28, items: { $ref: '#/components/schemas/AccessWindow' } }
+    RoleWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, permissions]
+            properties:
+              name: { type: string, maxLength: 100 }
+              scope: { type: string, enum: [matrix, client] }
+              client_id: { type: [integer, 'null'] }
+              permissions: { type: array, items: { type: string }, uniqueItems: true }
+  responses:
+    Message:
+      description: Operação concluída
+      content: { application/json: { schema: { type: object, required: [message], properties: { message: { type: string } } } } }
+    Unauthorized:
+      description: Sessão ausente, expirada, revogada ou conta inelegível
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Ação fora da permissão/escopo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Recurso não encontrado no escopo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ValidationError:
+      description: Entrada inválida
+      content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } }
+    TooManyRequests:
+      description: Limite de tentativas atingido
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties: { message: { type: string } }
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+    Me:
+      type: object
+      required: [id, name, email, role, permissions, two_factor_enabled]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        client_id: { type: [integer, 'null'] }
+        client_name: { type: [string, 'null'] }
+        role: { type: string }
+        super_admin: { type: boolean }
+        permissions: { type: array, items: { type: string } }
+        two_factor_enabled: { type: boolean }
+        avatar_url: { type: [string, 'null'], format: uri-reference }
+    User:
+      type: object
+      required: [id, name, email, active, client_id, role]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        active: { type: boolean }
+        is_super_admin: { type: boolean }
+        client_id: { type: [integer, 'null'] }
+        role_id: { type: integer }
+        role: { type: object, properties: { name: { type: string } } }
+        access_hours: { type: [array, 'null'], items: { $ref: '#/components/schemas/AccessWindow' } }
+    Role:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: [integer, 'null'] }
+        scope: { type: string, enum: [matrix, client] }
+        name: { type: string }
+        code: { type: string }
+        permissions: { type: array, items: { type: string } }
+        protected: { type: boolean }
+    AccessWindow:
+      type: object
+      required: [day, start, end]
+      properties:
+        day: { type: integer, minimum: 1, maximum: 7 }
+        start: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
+        end: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
+    Client:
+      type: object
+      required: [id, name, active]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        active: { type: boolean }
+    Operator:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        active: { type: boolean }
+        deleted_at: { type: [string, 'null'], format: date-time }
+    Setting:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value: { type: integer }
+    Audit:
+      type: object
+      properties:
+        id: { type: integer }
+        event: { type: string }
+        actor_id: { type: [integer, 'null'] }
+        client_id: { type: [integer, 'null'] }
+        result: { type: string }
+        created_at: { type: string, format: date-time }
+    PageMeta:
+      type: object
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+    UserPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/User' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    ClientPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Client' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    AuditPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Audit' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }

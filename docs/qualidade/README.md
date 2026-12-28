@@ -25,3 +25,11 @@ ID de backlog, regras RN/DEC, comportamento feliz e negativo, dependências e pa
 Dois clientes A/B, cada um com unidade/ponto e conta própria, operador matriz livre/atribuído, usuário sem horário, admin geral, plano snapshot e fatura em estados de teste, anúncios horizontal/vertical e mídia expirada, TVs nunca pareada/online/offline, logs e evento duplicado. Arquivos sintéticos e sem dados pessoais/reais; não usar gravação/música protegida sem autorização. Congelar relógio nos testes de datas e regras de cobrança.
 ## Protocolo de evidência
 Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/testes, npm ci/build/test, OpenAPI, MySQL, integração e player. Registrar contagem de testes e casos ignorados. Teste não executado = não verificado. Gate externo bloqueado não significa bug, nem sucesso. Metas de performance e orçamento serão definidas com workload e TVs; medir tráfego/GB, tempo de parear/publicar, P95 API, latência de reconciliação, jobs e armazenamento antes de otimizar.
+
+## Evidência ME-01 em revisão
+
+- API: Pint e PHPUnit aprovados; 22 testes e 106 asserções em SQLite em memória. Cobertura inclui sessão, reset, TOTP, avatar, RBAC, escopo entre clientes, delegação, horário, CRUD, auditoria, request ID e seeds repetíveis.
+- Admin: cinco testes Node nativos e build TypeScript/Vite aprovados. A busca de clientes usa paginação e filtro para não depender de carregar a matriz inteira no navegador.
+- Contrato: OpenAPI 3.1 em docs/api/openapi.yaml parseado como YAML; route:list registrou 36 rotas versionadas incluindo as rotas Fortify/Sanctum.
+- Não verificado: MySQL real, E2E de navegador, filas/workers, SMTP/SES, S3, Mercado Pago, carga, Smart TVs físicas e produção. A suíte SQLite não substitui esses gates.
+

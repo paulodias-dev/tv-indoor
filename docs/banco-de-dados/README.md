@@ -31,3 +31,12 @@ Proposta a verificar nas migrations, não schema já existente. Nomes curtos sna
 
 ## Entregas do schema
 ME-01 identidade, cliente mínimo necessário à autorização, configuração base; ME-02 cadastro comercial, pontos, inventário de TV básico, planos/faturas; ME-03 catálogo, storage, publicidade e manifestos; ME-04 credenciais/estado/telemetria TV; ME-05 agregação/alertas/retenção. Cada migration documenta campos, índices, FK, rollback/compatibilidade e teste real MySQL. Não criar todas as tabelas antes de seus respectivos módulos.
+
+## Schema efetivo da ME-01
+
+A migration inicial implementa somente clients, roles, users, client_assigns, password_reset_tokens, sessions, audit_logs e settings, além das tabelas padrão de cache/jobs. Papéis e permissões são mantidos como JSON versionado no papel nesta fase para manter a fundação curta; relacionamentos operacionais consultáveis das próximas macroentregas continuam planejados em tabelas próprias.
+
+Invariantes já aplicadas: e-mail único, FK de usuário/papel/cliente, papel protegido, conta superadmin fora do CRUD comum, atribuições com chave composta, auditoria sem exclusão em cascata, segredo de setting cifrado e sessão revogável por auth_version. O avatar é objeto privado e não entra no banco como binário.
+
+O schema foi exercitado com SQLite em memória para a suíte rápida. O aceite MySQL ainda é gate: executar migrations, constraints, índices, collation, transações e concorrência em MySQL 8.x de homologação e registrar a saída antes de marcar BL-FUN-01/FUN-11 como Verificado.
+

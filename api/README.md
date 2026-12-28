@@ -1,9 +1,34 @@
-# API TV Indoor
+# TV Indoor API
 
-Laravel 13 + MySQL, API central. A aplicação Laravel não foi inicializada nesta revisão: ambiente de execução atual não possui PHP, Composer nem MySQL. Não existe endpoint de health, login ou CRUD funcional. Não apresentar contratos propostos como implementados.
+API Laravel 13 do monorepo. Esta primeira entrega implementa a fundação de identidade e acesso do painel: sessão humana stateful, CSRF via Sanctum, Fortify, recuperação/troca de senha, TOTP opcional, perfil/avatar, papéis editáveis, permissões por ação, escopo matriz/cliente, atribuição, janelas de acesso, auditoria e parâmetros seguros.
 
-## Retomada da ME-01
-1. Disponibilizar PHP/Composer compatíveis com Laravel 13 e extensões requeridas, MySQL de teste e acesso ao registro Composer. Validar versões e requisitos oficiais. Inicializar skeleton Laravel 13 em diretório temporário limpo com Composer, incorporar ao api/ preservando este README e AGENTS.md; versionar composer.lock e .env.example, não vendor/.env.
-2. Configurar MySQL, locale pt_BR, migrations, seeders e contrato OpenAPI versionado; rota GET /api/v1/health com HTTP 200 e corpo JSON {"status":"ok"} sem detalhes sensíveis, alinhada ao admin.
-3. Validar ADR auth (JWT é proposta), implementar todos BL-FUN-02–11, com políticas/isolamento, auditoria, TOTP, perfil e foto Intervention Image. Testar dependências com Composer e suite em MySQL real.
-4. Documentar comandos reais de execução e resultados no histórico; não avançar nova macro com FUN incompleta. Sem migrate:fresh em ambiente populated/produção.
+## Requisitos
+
+- PHP compatível com Laravel 13 e extensões GD, mbstring, openssl, pdo_mysql e fileinfo;
+- Composer 2;
+- MySQL 8.x para execução/homologação.
+
+## Instalação
+
+    composer install
+    cp .env.example .env
+    php artisan key:generate
+    php artisan migrate --seed
+    php artisan indoor:admin admin@example.test
+    php artisan serve
+
+O comando indoor:admin solicita senha sem valor padrão. DemoSeeder só aceita local/testing e exige DEMO_PASSWORD; nunca usar dados demo em produção.
+
+## Testes e qualidade
+
+    vendor/bin/pint --test
+    vendor/bin/phpunit
+    php artisan route:list --json
+
+A suíte usa SQLite em memória para feedback rápido. Isso não substitui o gate MySQL: constraints, collation, índices, transações e concorrência precisam ser executados com MySQL de homologação antes de marcar a ME-01 como verificada.
+
+## Segurança
+
+O painel não usa JWT. Login/logout e 2FA são endpoints Fortify sob /api/v1/auth; as rotas protegidas usam cookie de sessão web, e mutações exigem o cookie/token CSRF Sanctum. Não enviar Authorization: Bearer para estas rotas. Segredos de integração são cifrados no banco e somente o estado configured volta para o frontend.
+
+O player não usa a sessão humana. Pareamento, credencial e manifesto serão implementados na ME-04.
