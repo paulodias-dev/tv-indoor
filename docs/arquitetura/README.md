@@ -45,3 +45,13 @@ O painel humano foi implementado com Laravel Fortify, sessão stateful do guard 
 
 O admin usa um cliente HTTP central com same-origin, credentials same-origin, redirect error, cache no-store e X-XSRF-TOKEN nas mutações. A interface usa permissões somente para navegação/UX; controllers repetem a autorização, escopo e delegação. O disco local privado não tem rota serve automática. A credencial do player continua deliberadamente fora desta fundação e será definida na ME-04.
 
+## Implementação efetiva da ME-02
+
+ME-02 permanece no mesmo monólito modular e não cria um segundo painel. `ClientController`, `BillingProfileController`, `UnitController`, `PointController` e `TvInventoryController` cuidam de escopo e cadastro; `BrandingController` isola identidade e assets privados; `PlanController`, `SubscriptionController` e `InvoiceController` expõem o ciclo financeiro; `MercadoPagoGateway`, `PaymentReconciliation` e `BillingProcessor` concentram integração, idempotência e estados. O Admin usa `Commercial.tsx` como feature vertical, reutilizando o cliente HTTP e o controle de permissões da ME-01.
+
+O branch da ME-02 é encadeado sobre `feat/me01-identidade-acesso` porque o PR da fundação ainda está em revisão. A ordem de incorporação é ME-01 primeiro e ME-02 depois; o branch não deve ser rebaseado para `main` nem duplicar os commits da fundação antes de a revisão dos PRs ser resolvida.
+
+O inventário de TV não autentica nem pareia aparelho. Ele prepara a hierarquia cliente → unidade → ponto → TV, aplica orientação e cota, e deixa a credencial individual, polling, manifesto, heartbeat, cache e playback para ME-04.
+
+O gateway usa um adapter único para Checkout Pro, Pix e consulta de pagamento. O segredo é escolhido pelo modo configurado, mantido cifrado em settings, e nunca é enviado ao Admin. Webhook valida HMAC, consulta estado autoritativo e passa por reconciliação transacional; o retorno do browser é apenas uma forma de iniciar a cobrança.
+

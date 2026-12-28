@@ -3,7 +3,9 @@
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\BillingProcessor;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -31,3 +33,13 @@ Artisan::command('indoor:admin {email}', function () {
 
     return 0;
 })->purpose('Criar administrador geral explicitamente, sem senha padrão');
+
+Artisan::command('billing:process', function () {
+    $result = app(BillingProcessor::class)->process();
+    $this->info('Notificações enfileiradas: '.$result['notifications_queued']);
+    $this->info('Assinaturas suspensas: '.$result['subscriptions_suspended']);
+})->purpose('Processar lembretes, tolerância e suspensão de assinaturas');
+
+app()->booted(function (): void {
+    app(Schedule::class)->command('billing:process')->hourly()->withoutOverlapping();
+});

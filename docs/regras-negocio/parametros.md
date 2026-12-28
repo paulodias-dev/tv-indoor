@@ -18,7 +18,7 @@ Defaults abaixo são iniciais e editáveis, não limites constantes no código. 
 | Mercado Pago modo | Sandbox ou produção | Seções isoladas; teste de conexão |
 | Antecedência cobrança | 5 dias | Global configurável |
 | Aviso no vencimento | Sim | Global |
-| Aviso intermediário | Sim; dia a definir | Global |
+| Aviso intermediário | Configurável; inicial 0 (desativado) até aprovação do dia | Global |
 | Tolerância | 5 dias | Global |
 | Aviso suspensão e liberação | Suspensão aprovado; comunicação de liberação a validar | Global |
 | Validade código de TV | 60 minutos | Global; uso único |

@@ -20,3 +20,13 @@ https://github.com/paulodias-dev/tv-indoor — monorepo, branch main. Não confu
 
 Base: main 8c1e4fb220ef392edf78ad1ea77a0f42039b468a. Entrega: branch feat/me01-identidade-acesso, PR a ser aberto sem draft. Código implementado: api Laravel 13 executável, admin com identidade/permissões e contrato OpenAPI; tv não recebeu funcionalidade nova. Testes locais: API 22/106, admin 5/build, YAML válido; MySQL socket bloqueado pelo executor. Próximo passo após revisão/merge: executar a mesma suíte contra MySQL 8.x, validar migrate:fresh --seed em ambiente descartável e somente depois iniciar ME-02.
 
+## Checkpoint desta ME-02
+
+Base lógica: head da `feat/me01-identidade-acesso` (`d96fa7976e779304cbc48afba7e07364f7fd2a99`) enquanto o PR da ME-01 aguarda revisão. Branch de trabalho: `feat/me02-clientes-financeiro`; o PR deve apontar para `feat/me01-identidade-acesso`, sem merge automático. Não trocar a base para `main` sem resolver a ME-01, para não repetir código.
+
+Implementado: cadastro e situação de clientes; perfil de cobrança CPF/CNPJ; unidades, pontos/setores e inventário básico de TVs; branding matriz/cliente com upload privado e reprocessamento; planos versionados sem preços seedados; assinatura com snapshot e entitlement; fatura idempotente; Mercado Pago sandbox/produção configurável; Checkout/Pix adapters; webhook HMAC e reconciliação; avisos, tolerância de cinco dias, suspensão e reativação; telas comerciais do Admin; OpenAPI, schema, backlog e histórico atualizados.
+
+Evidências locais: API 29 testes/151 asserções em SQLite, Pint, lint PHP e route:list com 81 rotas versionadas; Admin 5 testes e build TypeScript/Vite; OpenAPI validado como YAML com 54 paths. Não verificados: MySQL real, Mercado Pago com credencial, S3/SMTP/filas reais, E2E de browser, Smart TVs e carga.
+
+Regras que não podem ser inventadas na retomada: preços/limites comerciais reais (DEC-027), múltiplas faturas/chargeback/tributos/migração de plano (DEC-030), e-mail/infra/domínios/dispositivos (DEC-029). Próxima macro funcional depois do aceite é ME-03 — biblioteca de mídia, processamento e publicidade; só iniciar após revisar a sequência dos PRs e executar o gate MySQL possível.
+

@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: TV Indoor API
-  version: 1.0.0-me01
+  version: 1.0.0-me02
   description: >
-    Contrato executável da fundação ME-01. O painel usa sessão web stateful
+    Contrato executável das ME-01 e ME-02. O painel usa sessão web stateful
     do Laravel/Fortify e Sanctum para CSRF. Não existe bearer JWT para usuários
-    humanos neste contrato. Rotas do player serão adicionadas na ME-04.
+    humanos neste contrato. As rotas de cliente, inventário comercial, branding,
+    planos, assinaturas, faturas e webhook do Mercado Pago estão documentadas.
 servers:
   - url: /
     description: Mesma origem do painel/proxy
@@ -18,6 +19,12 @@ tags:
   - name: Scope
   - name: Settings
   - name: Audit
+  - name: Clients
+  - name: Branding
+  - name: Plans
+  - name: Subscriptions
+  - name: Invoices
+  - name: Webhooks
 paths:
   /api/v1/health:
     get:
@@ -373,6 +380,386 @@ paths:
       responses:
         '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/webhooks/mercadopago:
+    post:
+      tags: [Webhooks]
+      summary: Recebe e reconcilia uma notificação de pagamento
+      operationId: mercadoPagoWebhook
+      parameters:
+        - { name: data.id, in: query, required: false, schema: { type: string } }
+        - { name: x-signature, in: header, required: true, schema: { type: string } }
+        - { name: x-request-id, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: Evento recebido/processado ou duplicado }
+        '202': { description: Evento recebido sem fatura correspondente }
+        '401': { description: Assinatura ausente ou inválida }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/clients:
+    get:
+      tags: [Clients]
+      summary: Lista clientes no escopo efetivo
+      operationId: listClients
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string, maxLength: 150 } }
+        - { name: status, in: query, schema: { type: string, enum: [prospect, active, inactive, archived] } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ClientPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Clients]
+      summary: Cria cadastro comercial básico
+      operationId: createClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/ClientWrite' }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/clients/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Clients]
+      summary: Retorna cliente dentro do escopo
+      operationId: getClient
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+    put:
+      tags: [Clients]
+      summary: Edita dados comerciais básicos
+      operationId: updateClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/ClientWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+    delete:
+      tags: [Clients]
+      summary: Arquiva logicamente cliente e preserva histórico
+      operationId: deleteClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Cliente arquivado }, '409': { description: Há dependências que exigem encerramento explícito } }
+  /api/v1/clients/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Altera situação cadastral do cliente
+      operationId: changeClientStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [prospect, active, inactive, archived] } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/billing-profile:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Consulta perfil de faturamento
+      operationId: getBillingProfile
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BillingProfile' } } } } }
+    put:
+      tags: [Clients]
+      summary: Salva CPF/CNPJ, endereço e contato financeiro
+      operationId: updateBillingProfile
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BillingProfileWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BillingProfile' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/units:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista unidades do cliente
+      operationId: listUnits
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/UnitPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cria unidade/filial
+      operationId: createUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UnitWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/units/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita unidade
+      operationId: updateUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UnitWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove unidade sem pontos vinculados
+      operationId: deleteUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Unidade removida }, '409': { description: Há pontos vinculados } }
+  /api/v1/units/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa unidade
+      operationId: changeUnitStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } } }
+  /api/v1/clients/{clientId}/points:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista pontos/setores do cliente
+      operationId: listPoints
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: unit_id, in: query, schema: { type: integer } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/PointPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cria ponto/setor dentro de unidade do mesmo cliente
+      operationId: createPoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PointWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/points/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita ponto/setor
+      operationId: updatePoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PointWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove ponto sem TVs vinculadas
+      operationId: deletePoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Ponto removido }, '409': { description: Há TVs vinculadas } }
+  /api/v1/points/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa ponto
+      operationId: changePointStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } } }
+  /api/v1/clients/{clientId}/tv-devices:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista TVs inventariadas do cliente
+      operationId: listTvInventory
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/TvPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cadastra TV no ponto sem parear o dispositivo
+      operationId: createTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TvWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } }, '409': { description: Cota ativa do plano excedida } }
+  /api/v1/tv-devices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita inventário básico da TV
+      operationId: updateTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TvWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove TV sem pareamento ativo
+      operationId: deleteTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: TV removida }, '409': { description: TV ainda possui vínculo operacional } }
+  /api/v1/tv-devices/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa TV inventariada
+      operationId: changeTvInventoryStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } } }
+  /api/v1/branding/matrix:
+    get:
+      tags: [Branding]
+      summary: Retorna a identidade visual da matriz
+      operationId: getMatrixBranding
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+    put:
+      tags: [Branding]
+      summary: Atualiza nome e cores da matriz
+      operationId: updateMatrixBranding
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+  /api/v1/branding/matrix/assets:
+    post:
+      tags: [Branding]
+      summary: Processa logo ou fundo privado da matriz
+      operationId: uploadMatrixBrandingAsset
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingAsset' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/branding/matrix/assets/{asset}:
+    parameters:
+      - { name: asset, in: path, required: true, schema: { type: string, enum: [logo, background] } }
+    get:
+      tags: [Branding]
+      summary: Entrega asset privado da matriz
+      operationId: getMatrixBrandingAsset
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Imagem privada }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/clients/{clientId}/branding:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Branding]
+      summary: Retorna identidade visual do cliente
+      operationId: getClientBranding
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+    put:
+      tags: [Branding]
+      summary: Atualiza identidade visual do cliente
+      operationId: updateClientBranding
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+  /api/v1/clients/{clientId}/branding/assets:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    post:
+      tags: [Branding]
+      summary: Processa logo ou fundo privado do cliente
+      operationId: uploadClientBrandingAsset
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingAsset' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/branding/assets/{asset}:
+    parameters:
+      - { $ref: '#/components/parameters/ClientId' }
+      - { name: asset, in: path, required: true, schema: { type: string, enum: [logo, background] } }
+    get:
+      tags: [Branding]
+      summary: Entrega asset privado do cliente
+      operationId: getClientBrandingAsset
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Imagem privada }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/plans:
+    get:
+      tags: [Plans]
+      summary: Lista planos e versões atuais
+      operationId: listPlans
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Plan' } } } } } } } }
+    post:
+      tags: [Plans]
+      summary: Cria plano sem preço hardcoded
+      operationId: createPlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PlanWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/plans/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Plans]
+      summary: Cria nova versão imutável do plano
+      operationId: updatePlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PlanWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/plans/{id}/duplicate:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Plans]
+      summary: Duplica plano em nova família de versões
+      operationId: duplicatePlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 80 }, name: { type: string, maxLength: 120 } } } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/plans/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Plans]
+      summary: Ativa ou desativa plano sem apagar histórico
+      operationId: changePlanStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/subscriptions:
+    get:
+      tags: [Subscriptions]
+      summary: Lista assinaturas dentro do escopo
+      operationId: listSubscriptions
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: status, in: query, schema: { type: string, enum: [pending, active, grace, suspended, cancelled, ended] } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/SubscriptionPage' } } } } }
+  /api/v1/clients/{clientId}/subscriptions:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    post:
+      tags: [Subscriptions]
+      summary: Cria assinatura com snapshot do plano e primeira fatura
+      operationId: createSubscription
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [plan_version_id, due_at], properties: { plan_version_id: { type: integer }, due_at: { type: string, format: date-time }, status: { type: string, enum: [pending, active] } } } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }, '422': { $ref: '#/components/responses/ValidationError' }, '409': { description: Perfil incompleto ou cota inválida } }
+  /api/v1/subscriptions/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Subscriptions]
+      summary: Altera estado administrativo da assinatura
+      operationId: changeSubscriptionStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [active, suspended, cancelled] } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } } }
+  /api/v1/invoices:
+    get:
+      tags: [Invoices]
+      summary: Lista faturas e estados de cobrança
+      operationId: listInvoices
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: status, in: query, schema: { type: string, enum: [open, overdue, paid, cancelled, adjusted] } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/InvoicePage' } } } } }
+  /api/v1/invoices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Invoices]
+      summary: Exibe uma fatura e pagamentos sem dados de cartão
+      operationId: getInvoice
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/invoices/{id}/checkout:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Invoices]
+      summary: Gera Checkout Pro para fatura não paga
+      operationId: invoiceCheckout
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '409': { description: Fatura já paga }, '503': { description: Gateway não configurado ou indisponível } }
+  /api/v1/invoices/{id}/pix:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Invoices]
+      summary: Gera cobrança Pix com QR e copia-e-cola
+      operationId: invoicePix
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '409': { description: Fatura já paga }, '503': { description: Gateway não configurado ou indisponível } }
+  /api/v1/settings/mercadopago/test:
+    post:
+      tags: [Settings]
+      summary: Testa credencial do ambiente Mercado Pago selecionado
+      operationId: testMercadoPago
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { mode: { type: string, enum: [sandbox, production] } } } } } }
+      responses: { '200': { description: Conexão testada sem devolver segredo }, '422': { $ref: '#/components/responses/ValidationError' }, '503': { description: Credencial ausente ou gateway indisponível } }
 components:
   securitySchemes:
     sessionCookie:
@@ -387,6 +774,7 @@ components:
       description: Valor decodificado do cookie XSRF-TOKEN, enviado em toda mutação SPA.
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    ClientId: { name: clientId, in: path, required: true, schema: { type: integer, minimum: 1 } }
     Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
   requestBodies:
     UserWrite:
@@ -415,6 +803,113 @@ components:
               scope: { type: string, enum: [matrix, client] }
               client_id: { type: [integer, 'null'] }
               permissions: { type: array, items: { type: string }, uniqueItems: true }
+    ClientWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 150 }
+              responsible_name: { type: [string, 'null'], maxLength: 150 }
+              phone: { type: [string, 'null'], maxLength: 30 }
+              email: { type: [string, 'null'], format: email, maxLength: 191 }
+    BillingProfileWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tax_id, legal_name, email, postal_code, street, number, neighborhood, city, state]
+            properties:
+              tax_id: { type: string, maxLength: 20, description: CPF/CNPJ validado e normalizado pelo servidor }
+              legal_name: { type: string, maxLength: 180 }
+              email: { type: string, format: email, maxLength: 191 }
+              postal_code: { type: string, maxLength: 9 }
+              street: { type: string, maxLength: 180 }
+              number: { type: string, maxLength: 30 }
+              complement: { type: [string, 'null'], maxLength: 120 }
+              neighborhood: { type: string, maxLength: 120 }
+              city: { type: string, maxLength: 120 }
+              state: { type: string, minLength: 2, maxLength: 2 }
+              country: { type: string, minLength: 2, maxLength: 2, default: BR }
+    UnitWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 120 }
+              code: { type: [string, 'null'], maxLength: 50 }
+              address: { type: [string, 'null'], maxLength: 220 }
+    PointWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [unit_id, name]
+            properties:
+              unit_id: { type: integer, minimum: 1 }
+              name: { type: string, maxLength: 120 }
+              kind: { type: [string, 'null'], maxLength: 80 }
+              orientation: { type: string, enum: [horizontal, vertical] }
+    TvWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [point_id, name]
+            properties:
+              point_id: { type: integer, minimum: 1 }
+              name: { type: string, maxLength: 120 }
+              orientation: { type: string, enum: [horizontal, vertical] }
+    BrandingWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              display_name: { type: [string, 'null'], maxLength: 150 }
+              primary_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              secondary_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              accent_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              font_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+    BrandingAsset:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [asset_type, asset]
+            properties:
+              asset_type: { type: string, enum: [logo, background] }
+              asset: { type: string, format: binary, description: Imagem reprocessada no servidor; logo é quadrada e fundo é 16:9 }
+    PlanWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, price_cents, billing_period]
+            properties:
+              code: { type: string, maxLength: 80, description: Obrigatório somente na criação }
+              name: { type: string, maxLength: 120 }
+              description: { type: [string, 'null'], maxLength: 2000 }
+              price_cents: { type: integer, minimum: 0, description: Valor exato em centavos; não usar float }
+              currency: { type: string, minLength: 3, maxLength: 3, default: BRL }
+              billing_period: { type: string, enum: [monthly, quarterly, yearly, custom] }
+              period_days: { type: [integer, 'null'], minimum: 1 }
+              max_tvs: { type: [integer, 'null'], minimum: 1 }
+              max_users: { type: [integer, 'null'], minimum: 1 }
+              max_media: { type: [integer, 'null'], minimum: 1 }
+              storage_bytes: { type: [integer, 'null'], minimum: 1 }
+              features: { type: [object, 'null'], additionalProperties: true }
   responses:
     Message:
       description: Operação concluída
@@ -491,11 +986,183 @@ components:
         end: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
     Client:
       type: object
-      required: [id, name, active]
+      required: [id, name, active, status]
       properties:
         id: { type: integer }
         name: { type: string }
+        responsible_name: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        email: { type: [string, 'null'], format: email }
         active: { type: boolean }
+        status: { type: string, enum: [prospect, active, inactive, archived] }
+        billing_profile_complete: { type: boolean }
+        units_count: { type: integer }
+        points_count: { type: integer }
+        tv_devices_count: { type: integer }
+    BillingProfile:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        tax_id: { type: string, description: CPF/CNPJ normalizado; nunca devolver segredo de gateway }
+        legal_name: { type: string }
+        email: { type: string, format: email }
+        postal_code: { type: string }
+        street: { type: string }
+        number: { type: string }
+        complement: { type: [string, 'null'] }
+        neighborhood: { type: string }
+        city: { type: string }
+        state: { type: string }
+        country: { type: string }
+        complete: { type: boolean }
+    Unit:
+      type: object
+      required: [id, client_id, name, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        name: { type: string }
+        code: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+        active: { type: boolean }
+        points_count: { type: integer }
+    Point:
+      type: object
+      required: [id, client_id, unit_id, name, orientation, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        unit_id: { type: integer }
+        name: { type: string }
+        kind: { type: [string, 'null'] }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        active: { type: boolean }
+    Tv:
+      type: object
+      required: [id, client_id, point_id, name, orientation, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        point_id: { type: integer }
+        name: { type: string }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        status: { type: string, enum: [never_connected, online, offline, suspended] }
+        active: { type: boolean }
+    Branding:
+      type: object
+      properties:
+        display_name: { type: [string, 'null'] }
+        primary_color: { type: string }
+        secondary_color: { type: string }
+        accent_color: { type: string }
+        font_color: { type: string }
+        logo_url: { type: [string, 'null'], format: uri-reference }
+        background_url: { type: [string, 'null'], format: uri-reference }
+    PlanVersion:
+      type: object
+      required: [id, version, name, price_cents, currency, billing_period]
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        price_cents: { type: integer, minimum: 0 }
+        currency: { type: string }
+        billing_period: { type: string, enum: [monthly, quarterly, yearly, custom] }
+        period_days: { type: [integer, 'null'] }
+        max_tvs: { type: [integer, 'null'] }
+        max_users: { type: [integer, 'null'] }
+        max_media: { type: [integer, 'null'] }
+        storage_bytes: { type: [integer, 'null'] }
+        features: { type: object, additionalProperties: true }
+    Plan:
+      type: object
+      required: [id, code, active]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        active: { type: boolean }
+        current_version: { type: [object, 'null'], allOf: [{ $ref: '#/components/schemas/PlanVersion' }] }
+    Subscription:
+      type: object
+      required: [id, client_id, status, price_cents, currency, billing_period, limits]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        client_name: { type: [string, 'null'] }
+        plan_id: { type: integer }
+        plan_version_id: { type: integer }
+        plan_name: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, active, grace, suspended, cancelled, ended] }
+        price_cents: { type: integer }
+        currency: { type: string }
+        billing_period: { type: string }
+        period_days: { type: [integer, 'null'] }
+        limits: { type: object, additionalProperties: { type: integer } }
+        starts_at: { type: [string, 'null'], format: date-time }
+        next_due_at: { type: [string, 'null'], format: date-time }
+        grace_until: { type: [string, 'null'], format: date-time }
+    Invoice:
+      type: object
+      required: [id, number, client_id, status, amount_cents, currency, due_at]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        client_id: { type: integer }
+        client_name: { type: [string, 'null'] }
+        subscription_id: { type: integer }
+        status: { type: string, enum: [open, overdue, paid, cancelled, adjusted] }
+        amount_cents: { type: integer }
+        currency: { type: string }
+        due_at: { type: string, format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        payment_url: { type: [string, 'null'], format: uri }
+        pix_available: { type: boolean }
+        pix_qr_code: { type: [string, 'null'], description: Código Pix retornado somente no detalhe/geração autorizada }
+        payments: { type: array, items: { type: object, additionalProperties: true } }
+    ClientPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Client' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    UnitPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Unit' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    PointPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Point' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    TvPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Tv' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    SubscriptionPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    InvoicePage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
     Operator:
       type: object
       properties:
@@ -530,13 +1197,6 @@ components:
       type: object
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/User' } }
-        current_page: { type: integer }
-        last_page: { type: integer }
-        total: { type: integer }
-    ClientPage:
-      type: object
-      properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Client' } }
         current_page: { type: integer }
         last_page: { type: integer }
         total: { type: integer }
