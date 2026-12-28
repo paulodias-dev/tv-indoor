@@ -1,0 +1,22 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #f8fafc;
+  background: #0f172a;
+}
+body { margin: 0; }
+.screen {
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 5vw;
+}
+.screen section { max-width: 72vw; }
+.brand { font-weight: 700; font-size: 3vw; }
+h1 { font-size: 4vw; margin: 1rem 0; }
+p { font-size: 2vw; line-height: 1.5; color: #cbd5e1; }
+.screen[data-orientation="vertical"] section { max-width: 88vw; }
+.screen[data-orientation="vertical"] h1 { font-size: 7vw; }
+.screen[data-orientation="vertical"] p { font-size: 4vw; }

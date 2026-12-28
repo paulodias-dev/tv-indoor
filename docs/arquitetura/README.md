@@ -1,2 +1,40 @@
-# Arquitetura
-Monólito modular Laravel + MySQL, API versionada e contratos OpenAPI. Admin React/TypeScript/Tailwind; player React/TypeScript/Vite separado, build compatível com navegadores-alvo. S3 privado, FFmpeg e Intervention Image em workers; scheduler para cobrança, limpeza e agregações. Redis opcional inicialmente. Entrega de mídia por URLs temporárias, CDN conforme necessidade. Autorização server-side, isolamento por cliente, credencial TV independente. Programação versionada, cache com validade limitada, reconciliação de estado após reconexão. Evitar serviços adicionais sem necessidade comprovada.
+# Arquitetura de referência
+
+Status: desenho técnico, não código implementado. Monorepo oficial paulodias-dev/tv-indoor. Modular monolith Laravel 13 + MySQL; React TypeScript Vite + Tailwind no admin; React TypeScript Vite no player. Interfaces distintas, contratos REST /api/v1, OpenAPI. PHP e Node compatíveis com versões efetivamente resolvidas; não trocar stack sem decisão. Sem microserviços ou dependências prematuras.
+
+## Limites e componentes
+| Componente | Responsabilidade | Não deve fazer |
+|---|---|---|
+| api | Autenticação, escopo, regras, transações, persistência, emissão de URLs, job orchestration, programação, BI | Servir todos os bytes de mídia, confiar em filtro do front, autenticar TV como usuário |
+| admin | Login, perfil, BI, operações matriz/cliente, prévia, configurações, permissões, validação de UX | Autorizar ações sozinho, guardar credenciais de integração, reproduzir serviço de TV |
+| tv | Parear, consultar manifesto próprio, cache/preload, executar loop, status e eventos | Acessar painel, consultar clientes, inferir cobrança, guardar senha humana |
+| MySQL | Fonte de verdade de cadastro, autorização, faturamento, catálogo, programação, estado e auditoria | Guardar vídeos/áudios/imagens binárias |
+| S3 | Armazenar objetos privados, originais, derivados, pacote temporário | Acesso público, links permanentes |
+| Filas + scheduler | Mídias com FFmpeg/Intervention, notificações, reconciliação, expiração, retenção, exportação | Jobs sem escopo/idempotência, processamento pesado em HTTP |
+
+```mermaid
+flowchart TD
+  A[Admin matriz/cliente] --> B[API Laravel]
+  T[Player Smart TV] --> B
+  B --> D[(MySQL)]
+  B --> Q[Workers e scheduler]
+  Q --> D
+  Q --> S[(S3 privado)]
+  T -->|URLs temporárias| S
+  B --> P[Mercado Pago]
+  P -->|Webhook validado| B
+```
+
+## Organização de código
+Laravel: controllers finos, Form Requests, Policies/Gates/middleware, Services/Actions com transações, Models/Resources, Jobs, Events/Listeners quando úteis. Separar identidade, tenancy, clientes, financeiro, mídia, programação, player, BI. Não criar repositórios genéricos/fábricas sem demanda; usar Eloquent e serviços claros. Implementar isolamento por query, policy e invariantes de BD, inclusive filas e artefatos exportados. Não confiar em client_id de entrada. Relação de usuários matriz vs membros do cliente; nenhum superadmin atribuível por CRUD genérico.
+
+React admin: app shell, rotas protegidas, componentes reutilizáveis, API client central, estados de loading/erro/vazio, formulários acessíveis e testes por fluxo. Separar páginas e features por módulo. Traduzir UI pt-BR. Preferir design simples e consistente, responsivo, sem dependência visual do player. Estado de sessão não deve persistir PII de cliente indevidamente; troca de escopo invalida cache.
+Player: pacote independente sem dashboard/gráficos/payload excessivo. API de dispositivo isolada, manifesto explícito versionado, controle de reprodução/testes de estado; build target definido por aparelhos reais. Não pressupor Service Worker, IndexedDB, MSE ou autoplay universal; detectar capacidades e degradar com segurança.
+
+## Relações e consistência
+Um único banco MySQL com tenant_id/client_id nas entidades escopadas; índices compostos por cliente e consulta; FK que impede cruzar escopo onde possível e teste na aplicação. Configurações globais separadas de cliente; segredos criptografados. Dinheiro exato, UTC no banco, timezone explícito na apresentação; IDs públicos opacos ou autorização rigorosa. Pagamentos e exclusões concorrentes em transação; jobs idempotentes, chave de dedupe e revalidação de escopo; atualização do manifesto por versão e não por polling excessivo.
+
+## Estratégias de custo e falha
+Evitar proxy de mídia por Laravel; URL curta/signed e cache local, downloads antecipados; CDN opcional por medição. S3 ledger reconciliado; limpar temporários e não apagar mídia por idade. Heartbeat em update do estado, não log de cada request. Paginar e agregar BI. Redis opcional inicialmente, fila database possível se medições permitirem; workers dedicados quando necessário. Tratar indisponibilidade de provedor com retry/backoff, logs redigidos, estado pendente e alertas. Health liveness não inclui segredos/stacktrace; readiness pode testar dependências sem expor detalhes.
+## Contratos e evolução
+Versão API humana e TV, tipos e códigos de erro estáveis; endpoint novo com OpenAPI e teste. Mudança incompatível exige migração e compatibilidade do player instalado. Documentar ADRs com decisão, alternativas e consequências. Auth humano JWT permanece a validar com biblioteca mantida, segurança e revogação; não desenvolver criptografia própria.

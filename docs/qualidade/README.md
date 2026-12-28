@@ -1,0 +1,27 @@
+# Qualidade, testes e Definition of Done
+
+## DoR (pronto para desenvolver)
+ID de backlog, regras RN/DEC, comportamento feliz e negativo, dependências e parâmetros resolvidos ou tratados como gate, contratos e modelo afetados, responsável pela decisão em aberto. Não criar novas regras por suposição. Escopo e base SHA verificados antes de começar.
+
+## DoD (pronto para marcar verificado)
+1. Implementação vertical de API/admin/player conforme módulo e contrato, sem placeholders apresentados como funcionalidade pronta.
+2. Validação e autorização server-side, testes negativos de cliente/ação/horário, dados sensíveis redigidos. Migrations/seeders compatíveis e idempotentes onde pertinente, sem reset de produção.
+3. Testes unitários e feature API (MySQL real para integridade e concorrência), componentes/fluxos frontend, builds TypeScript, lint, contrato OpenAPI, teste integrado da jornada atingida. Documentar comandos, versão/ambiente, saída e falhas. SQLite pode auxiliar, não substitui MySQL.
+4. UI responsiva, acessível, pt-BR/UTF-8, feedback de processamento, erros e estados vazios, sem mock fictício em produção. Player por controle remoto e orientação.
+5. Segurança, regressão, performance proporcional e custo avaliados; revisões de dados/mídia e logs.
+6. Docs/roadmap/backlog/DEC/histórico atualizados; PR completo sem draft, lista de arquivos, evidência SHA/testes, limitações e próxima etapa. Sem merge automático. Marcar Verificado somente depois do merge e revalidação aplicável.
+
+## Matriz de testes críticos por macro
+| ME | Casos obrigatórios |
+|---|---|
+| 01 | setup limpo; login inválido/expirado, inativo, logout/refresh, reset uma vez, TOTP opcional, recuperação; crop e compressão; escopo A vs B, operador livre/atribuído, horário, escalada, últimos privilégios, auditoria sem segredos |
+| 02 | cadastro em duas etapas, CPF/CNPJ e faturamento, unidade/ponto, branding próprio; snapshot plano, migração, cota concorrente, fatura idempotente, sandbox/prod, pagamento confirmado/repetido/fora ordem, 5 dias e retorno automático |
+| 03 | tamanho/MIME/duração/orientação/quota, render falha e retry, pub prévia e segmentação, vigência, pausa/play/ordem, fallback; bytes contabilizados, backup ZIP checksum e seleção, delete ativo/erro S3/arquivo compartilhado |
+| 04 | código expira 1 h, uso único concorrente, credencial isolada/revogada, token sem painel, TV remota, heartbeat 60 s/offline 180 s, loop único/múltiplos, cache/expiração/reconexão, áudio e orientação, ACK/falha de comando, evento deduplicado |
+| 05 | widgets vs lista, filtros cross-tenant, 30 dias e 7 dias, TVs sem acesso vs painel, métricas consistentes, export, agregação e limpeza 24m/30d/90d/12m com exceção, sem segredo |
+| 06 | E2E dois clientes, gateway sandbox real, S3 autorizado, concorrência/carga, matriz Smart TV física, backup restore, observabilidade/deploy e rollback, revisão jurídica |
+
+## Dados de teste
+Dois clientes A/B, cada um com unidade/ponto e conta própria, operador matriz livre/atribuído, usuário sem horário, admin geral, plano snapshot e fatura em estados de teste, anúncios horizontal/vertical e mídia expirada, TVs nunca pareada/online/offline, logs e evento duplicado. Arquivos sintéticos e sem dados pessoais/reais; não usar gravação/música protegida sem autorização. Congelar relógio nos testes de datas e regras de cobrança.
+## Protocolo de evidência
+Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/testes, npm ci/build/test, OpenAPI, MySQL, integração e player. Registrar contagem de testes e casos ignorados. Teste não executado = não verificado. Gate externo bloqueado não significa bug, nem sucesso. Metas de performance e orçamento serão definidas com workload e TVs; medir tráfego/GB, tempo de parear/publicar, P95 API, latência de reconciliação, jobs e armazenamento antes de otimizar.

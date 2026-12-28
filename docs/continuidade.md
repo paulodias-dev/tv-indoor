@@ -1,0 +1,17 @@
+# Handoff — continuação entre IA e programadores
+
+## Repositório oficial
+https://github.com/paulodias-dev/tv-indoor — monorepo, branch main. Não confundir com Meu Comercial e seus repos. Administrador geral e cliente usam admin; TV usa tv; backend único api. docs/ é fonte de verdade. Leia AGENTS.md e instruções locais, não confiar em lembrança de outro chat.
+
+## Procedimento para cada nova sessão
+1. Confirmar acesso, branch principal, SHA, árvore, PRs abertos e estado de merge. Não presumir que um PR entregue foi incorporado; se aberto, ver se contém dependências da próxima fase e evitar duplicação/trabalho conflitante.
+2. Ler docs/README.md, escopo, decisões, regras relevantes, backlog, roadmap, histórico, arquitetura, modelos e contratos. Verificar código de fato contra documentos, reconciliar divergência com decisão aprovada e usuário se material.
+3. Selecionar próxima **macroentrega completa** em ordem de dependências. Identificar todos os itens BL e condições pendentes. Não alterar arquitetura/negócio sem registrar DEC e aprovação quando material. Se escopo continuar, utilizar defaults aprovados, não chutar preço, offline ou cobrança.
+4. Criar branch de trabalho a partir da main confirmada ou base explicitamente aprovada. Preservar alterações existentes; não resetar banco real, não misturar outros repositórios.
+5. Implementar verticalmente API, admin e TV quando pertinente. Documentar OpenAPI, migrations, seeders, testes, regras e UX. Verificar controles negativos. Não criar placeholders como feature pronta; mock somente teste ou demo explícita.
+6. Executar testes e builds; se ambiente indisponível, tentar alternativa autorizada, registrar bloqueio e não declarar sucesso. Atualizar docs na mesma branch: backlog status/evidência, roadmap, histórico, decisão se mudou. Calcular progresso conforme roadmap.
+7. Abrir PR completo **sem draft** e não fazer merge automático. Descrever alterações por módulo, casos cobertos, comandos/testes, pendências/gates, evolução e próxima macroentrega. Após merge conferido, atualizar status com referência.
+8. Se houver troca de responsável, entregar checkpoint exato: base/head, branch/PR, itens concluídos e incompletos, comandos/ambiente, blockers, arquivos-chave e próximo passo. Não dividir entrega sem motivo, não trocar stack por conveniência.
+
+## Comando de continuidade sugerido
+> Leia AGENTS.md e toda a documentação de docs/README.md, docs/decisoes.md, docs/regras-negocio, docs/backlog.md, docs/roadmap.md e docs/historico.md na main atual de paulodias-dev/tv-indoor. Confirme SHA, PRs abertos/merges e o código existente. Execute a próxima macroentrega completa, preservando as regras aprovadas e contratos, sem inventar parâmetros pendentes, com testes e atualização documental rastreável. Entregue PR não draft, sem merge automático, testes executados e não executados, percentuais separados de código/homologação, pendências e próxima implementação resumida. Se a macro anterior não estiver terminada, conclua-a primeiro ou indique o gate real.
