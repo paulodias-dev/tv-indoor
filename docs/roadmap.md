@@ -5,7 +5,7 @@ Atualizado em 28/12/2026. Não reiniciar o projeto quando mudar a IA ou o progra
 | ME | Módulos e resultado | Itens | Dependência | Situação |
 |---|---|---:|---|---|
 | 00 | Governança, escopo, estrutura inicial e expansão da documentação | Documental | — | PR #1 incorporado; detalhamento em revisão no novo PR |
-| 01 | FUN: fundação executável, identidade, perfil, TOTP, permissões, tenant, auditoria, front base, OpenAPI e testes | 11 | ME-00 | Em execução parcial: bases React validadas; gate PHP/Composer/MySQL |
+| 01 | FUN: fundação executável, identidade, perfil, TOTP, permissões, tenant, auditoria, front base, OpenAPI e testes | 11 | ME-00 | PR em revisão: API/admin/player implementados; gate MySQL real e merge ainda pendentes |
 | 02 | CLI e FIN: cadastro, unidades/pontos, inventário básico TV, branding, planos, assinaturas, cobrança e parâmetros | 14 | ME-01 | Pendente |
 | 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | Pendente |
 | 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | Pendente |
@@ -20,7 +20,7 @@ Entrega: escopo confirmado, decisões e pendências, especificação de regras, 
 - Admin React TS Tailwind e player web TS Vite independentes e com builds; estado de sessão, área de login e navegação inicial por ambiente.
 - Login, logout, reset/troca senha, usuário/ perfil/crop, Intervention Image, 2FA TOTP opcional com recuperação.
 - Quatro papéis editáveis, permissão por ação, matriz/cliente, atribuição, horário e auditoria; seed com isolamento testável.
-- Gate: install reproduzível, lockfiles, suite PHP e JS, MySQL real, isolamento/2FA/refresh/revogação, sem segredo. Não adiantar ME-02 com auth incompleta. Backlog FUN-01 a FUN-11.
+- Gate: install reproduzível, lockfiles, suite PHP e JS, MySQL real, isolamento/2FA/revogação, sem segredo. O painel usa sessão stateful conforme DEC-032; refresh JWT não faz parte desta decisão. Não adiantar ME-02 com auth incompleta. Backlog FUN-01 a FUN-11.
 
 ## ME-02 — operação comercial/financeira
 Cadastro básico e faturamento completo, unidades/pontos, inventário básico de TVs para segmentação futura (pareamento em ME-04), branding matriz/cliente, delegação. Planos e snapshots, assinaturas, cotas, faturas, integração MP sandbox/prod, checkout Pix/cartão, webhook validado, avisos/tolerância e suspensão/liberação. Gate: pagamento sandbox ou configuração declarada bloqueada, testes de idempotência, cota e datas; entitlement pronto para fallback da ME-03/04. Decidir DEC-027/030 e prazo intermediário antes de produção.
@@ -37,7 +37,8 @@ Testes E2E, segurança e carga, custos AWS, MP sandbox, MySQL real, e-mail/filas
 - Código MVP: 59 itens BL (FUN 11 + CLI 5 + FIN 9 + MID 10 + PUB 7 + TV 11 + BI 6). Percentual = itens Verificados / 59 × 100, duas casas decimais; item parcial não conta. Itens têm granularidade de história, não representam horas.
 - Homologação: 8 gates QA; percentual separado = gates Verificados / 8 × 100.
 - Documentação ME-00: tracked separadamente, sem inflar código. Em revisão não conta como verificado; após merge, atualizar evidência.
-- Baseline efetivamente verificada na main após PR #1: 0/59 (0,00%) código e 0/8 homologação. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
+- Baseline efetivamente verificada na main após PR #2: 0/59 (0,00%) código e 0/8 homologação. Este PR coloca FUN-01–FUN-11 em revisão, mas nenhum item vira Verificado antes do merge e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
 - Estado por item em backlog; nunca declarar macro concluída se um item obrigatório ou gate ainda não verificado. Se dependência externa bloqueia, documentar e manter pendência; não inventar porcentagem.
 ## Próximo passo
-Finalizar ME-01 integralmente. As bases React foram criadas (builds e 4 testes unitários); não há auth/pareamento reais. Confirmar ambiente PHP/Composer/MySQL, ADR de autenticação e versão real das dependências; aplicar migrations, autenticação, RBAC, 2FA, perfil, auditoria, contratos, seeders e testes. Reavaliar backlog e usar estado/PR atual, sem recodificar o que estiver comprovado.
+Revisar e incorporar o PR da ME-01. A API tem 22 testes/106 asserções em SQLite de teste e os builds/testes JS foram executados; MySQL 8.4 foi inicializado no executor, mas o sandbox bloqueou a abertura do socket UNIX. Após merge, executar migrate:fresh --seed e a suíte em MySQL real, revalidar os contratos e só então marcar os itens aceitos. Não iniciar ME-02 antes desse gate.
+

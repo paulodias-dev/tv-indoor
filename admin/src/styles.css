@@ -5,3 +5,65 @@
 }
 
 body { margin: 0; min-width: 320px; }
+
+@layer base {
+  body { @apply bg-slate-50 text-slate-900; }
+  button { @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-50; }
+  button:focus-visible, input:focus-visible, select:focus-visible { @apply outline-2 outline-offset-2 outline-blue-500; }
+  input:not([type=checkbox]):not([type=range]), select { @apply rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm w-full; }
+  input[type=checkbox] { @apply accent-blue-600; }
+  h2 { @apply text-xl font-semibold tracking-tight; }
+  h3 { @apply font-semibold; }
+  small { @apply block text-xs text-slate-500; }
+}
+@layer components {
+  .primary { @apply rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-sm text-white hover:bg-blue-700; }
+  .secondary { @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100; }
+  .danger { @apply rounded-lg bg-red-50 text-red-700 border border-red-200 px-3 py-2 text-sm font-medium; }
+  .link { @apply text-blue-700 text-sm font-medium hover:underline text-left; }
+  .muted { @apply text-sm text-slate-600 leading-relaxed; }
+  .field { @apply flex flex-col gap-1.5 text-sm font-medium; }
+  .form-stack { @apply flex flex-col gap-4; }
+  .notice { @apply rounded-lg bg-slate-100 p-3 text-sm; }
+  .notice.error { @apply bg-red-50 text-red-800; }
+  .notice.success { @apply bg-emerald-50 text-emerald-800; }
+  .actions { @apply flex flex-wrap items-center gap-2; }
+  .panel { @apply bg-white border border-slate-200 rounded-xl p-5 flex flex-col gap-4 shadow-sm; }
+  .subpanel { @apply rounded-xl p-4 bg-slate-50 border border-slate-200; }
+  .toolbar { @apply flex flex-wrap gap-3 justify-between items-center; }
+  .table-wrap { @apply overflow-x-auto; }
+  table { @apply w-full text-sm text-left; }
+  th { @apply bg-slate-50 text-slate-600 font-medium p-3 whitespace-nowrap; }
+  td { @apply border-b border-slate-100 p-3; }
+  .window-row { @apply grid grid-cols-2 md:grid-cols-4 gap-2 items-end; }
+  .permission-grid { @apply grid sm:grid-cols-2 gap-2 text-sm py-2; }
+  .permission-grid label { @apply flex items-center gap-2 break-all; }
+  .list-row { @apply flex justify-between gap-2 items-center border-b border-slate-100 py-3; }
+  .setting-row { @apply grid sm:grid-cols-[1fr_auto] gap-2 items-end; }
+  .auth-layout { @apply min-h-screen grid md:grid-cols-[2fr_3fr]; }
+  .auth-brand { @apply hidden md:flex flex-col justify-center bg-slate-950 text-white px-12 lg:px-20 gap-5; }
+  .brand-mark { @apply inline-flex items-center justify-center size-11 rounded-xl bg-blue-600 text-white font-bold; }
+  .auth-brand h1 { @apply text-4xl lg:text-5xl font-semibold tracking-tight; }
+  .auth-brand p { @apply text-slate-300 leading-relaxed; }
+  .eyebrow { @apply uppercase tracking-widest text-sm font-semibold; }
+  .auth-content { @apply flex items-center justify-center p-5 sm:p-10; }
+  .auth-card { @apply w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm; }
+  .auth-card h1 { @apply text-2xl font-semibold tracking-tight mb-2; }
+  .auth-card form { @apply mt-6; }
+  .brand-mobile { @apply md:hidden text-blue-700 font-bold mb-5; }
+  .loading { @apply min-h-screen grid place-items-center text-slate-600; }
+  .app-shell { @apply min-h-screen flex flex-col lg:flex-row; }
+  .sidebar { @apply bg-slate-950 text-slate-100 p-4 lg:w-64 lg:min-h-screen shrink-0 flex flex-col gap-4; }
+  .logo { @apply flex items-center gap-3; }
+  .scope { @apply bg-slate-800 rounded-lg px-3 py-2 text-sm; }
+  .scope small { @apply text-slate-400; }
+  .sidebar nav { @apply flex gap-1 flex-wrap lg:flex-col; }
+  .sidebar nav button { @apply text-left px-3 py-2 text-sm rounded-lg hover:bg-slate-800; }
+  .sidebar nav button[aria-current=page] { @apply bg-blue-600 text-white; }
+  .logout { @apply lg:mt-auto text-left rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800; }
+  .workspace { @apply flex-1 min-w-0; }
+  .topbar { @apply bg-white border-b border-slate-200 flex items-center justify-between gap-2 px-5 py-4; }
+  .topbar h1 { @apply font-semibold text-xl; }
+  .topbar span { @apply text-sm text-slate-600; }
+  .content { @apply max-w-6xl mx-auto p-4 sm:p-6; }
+}

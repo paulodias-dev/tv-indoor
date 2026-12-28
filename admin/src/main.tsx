@@ -1,42 +1,23 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { checkConnection, type ConnectionStatus } from './api';
+import { allowed, request, type Me } from './http';
+import { Auth } from './Auth';
+import { Profile } from './Profile';
+import { Assignments, Audit, Roles, Settings, Users } from './Management';
+import { Feedback, Panel, message } from './ui';
 import './styles.css';
 
-const labels: Record<ConnectionStatus | 'checking', string> = {
-  checking: 'Verificando conexão…',
-  online: 'API disponível',
-  offline: 'API indisponível',
-  unconfigured: 'API não configurada',
-};
-
 function App() {
-  const [status, setStatus] = useState<ConnectionStatus | 'checking'>('checking');
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void checkConnection(import.meta.env.VITE_API_BASE_URL).then((value) => {
-      if (active) setStatus(value);
-    });
-    return () => { active = false; };
-  }, [attempt]);
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-950 flex flex-col">
-      <header className="border-b border-slate-200 bg-white px-5 py-4 sm:px-10">
-        <h1 className="text-lg font-semibold tracking-tight">TV Indoor</h1>
-      </header>
-      <section className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 py-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-2xl font-semibold tracking-tight">Painel administrativo</h2>
-          <p className="mt-3 text-sm leading-6 text-slate-600">A autenticação e os ambientes da matriz e do cliente ainda estão em implementação.</p>
-          <div role="status" aria-live="polite" className="mt-6 rounded-lg bg-slate-100 px-4 py-3 text-sm font-medium">{labels[status]}</div>
-          <button type="button" disabled={status === 'checking'} onClick={() => { setStatus('checking'); setAttempt((value) => value + 1); }} className="mt-4 w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-50">
-            Verificar conexão
-          </button>
-        </div>
-      </section>
-    </main>
-  );
+  const [me,setMe]=useState<Me|null>(null);const [loading,setLoading]=useState(true);const [page,setPage]=useState('home');const [error,setError]=useState('');
+  function logout(){setMe(null);setPage('home');}
+  useEffect(()=>{let live=true;const ended=()=>{logout();};window.addEventListener('indoor:session-ended',ended);
+    request<Me>('/me').then(user=>{if(live)setMe(user);}).catch(()=>{}).finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;window.removeEventListener('indoor:session-ended',ended);};
+  },[]);
+  if(loading)return <main className="loading" role="status">Carregando…</main>;
+  if(!me)return <Auth onLogin={user=>{setMe(user);setPage('home');setError('');}}/>;
+  const menus=[{key:'home',label:'Painel',show:true},{key:'users',label:'Usuários',show:allowed(me,'users.view')},{key:'roles',label:'Papéis e permissões',show:allowed(me,'roles.view')},{key:'assignments',label:'Carteiras',show:me.super_admin},{key:'settings',label:'Configurações',show:allowed(me,'settings.global.manage')||allowed(me,'integrations.configure')},{key:'audit',label:'Auditoria',show:allowed(me,'audit.view')},{key:'profile',label:'Meu perfil',show:true}].filter(x=>x.show);
+  const active=menus.some(x=>x.key===page)?page:'home';
+  return <div className="app-shell"><aside className="sidebar"><div className="logo"><span className="brand-mark">TV</span><strong>TV Indoor</strong></div><div className="scope">{me.client_name??'Matriz'}<small>{me.role}</small></div><nav aria-label="Menu principal">{menus.map(item=><button key={item.key} aria-current={active===item.key?'page':undefined} onClick={()=>setPage(item.key)}>{item.label}</button>)}</nav><button className="logout" onClick={async()=>{try{await request('/auth/logout','POST');logout();}catch(e){setError(message(e));}}}>Sair</button></aside><main className="workspace"><header className="topbar"><h1>{menus.find(x=>x.key===active)?.label}</h1><span>{me.name}</span></header><Feedback error={error}/><div className="content">{active==='profile'?<Profile me={me} onChange={setMe} onLogout={logout}/>:active==='users'?<Users me={me}/>:active==='roles'?<Roles me={me}/>:active==='assignments'?<Assignments/>:active==='settings'?<Settings me={me}/>:active==='audit'?<Audit/>:<Panel title={'Olá, '+me.name}><p className="muted">Você está no ambiente {me.client_name??'da matriz'}. Use o menu para gerenciar os recursos disponíveis à sua conta.</p>{!me.two_factor_enabled&&<div className="notice mt-4"><p>Proteja seu acesso com autenticação em duas etapas.</p><button className="secondary" onClick={()=>setPage('profile')}>Configurar segurança</button></div>}</Panel>}</div></main></div>;
 }
-
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

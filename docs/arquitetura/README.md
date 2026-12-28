@@ -38,3 +38,10 @@ Um único banco MySQL com tenant_id/client_id nas entidades escopadas; índices 
 Evitar proxy de mídia por Laravel; URL curta/signed e cache local, downloads antecipados; CDN opcional por medição. S3 ledger reconciliado; limpar temporários e não apagar mídia por idade. Heartbeat em update do estado, não log de cada request. Paginar e agregar BI. Redis opcional inicialmente, fila database possível se medições permitirem; workers dedicados quando necessário. Tratar indisponibilidade de provedor com retry/backoff, logs redigidos, estado pendente e alertas. Health liveness não inclui segredos/stacktrace; readiness pode testar dependências sem expor detalhes.
 ## Contratos e evolução
 Versão API humana e TV, tipos e códigos de erro estáveis; endpoint novo com OpenAPI e teste. Mudança incompatível exige migração e compatibilidade do player instalado. Documentar ADRs com decisão, alternativas e consequências. Auth humano JWT permanece a validar com biblioteca mantida, segurança e revogação; não desenvolver criptografia própria.
+
+## Implementação efetiva da ME-01
+
+O painel humano foi implementado com Laravel Fortify, sessão stateful do guard web, Sanctum statefulApi e proteção CSRF. A API não aceita bearer JWT como autenticação de painel. A sessão guarda a versão de autorização; troca de senha, ativação/desativação e alterações sensíveis incrementam auth_version e removem sessões persistidas. O middleware de conta também reavalia status, cliente ativo e janela semanal em cada requisição protegida.
+
+O admin usa um cliente HTTP central com same-origin, credentials same-origin, redirect error, cache no-store e X-XSRF-TOKEN nas mutações. A interface usa permissões somente para navegação/UX; controllers repetem a autorização, escopo e delegação. O disco local privado não tem rota serve automática. A credencial do player continua deliberadamente fora desta fundação e será definida na ME-04.
+

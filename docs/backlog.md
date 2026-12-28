@@ -8,17 +8,17 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-FUN-01 | P0 | — | DEC-002/003 | Inicializar Laravel 13 + MySQL, admin e TV React | Três aplicações instalam em ambiente limpo; lockfiles, .env.example, health e builds; nenhum segredo; docs de execução. | Em execução (React validado; API/MySQL bloqueados) |
-| BL-FUN-02 | P0 | FUN-01 | RN-I01, I14 | Login/logout e credenciais humanas | Credenciais inválidas retornam genérico; usuário inativo negado; sessão revogável, throttle, endpoints protegidos; ADR de auth. | Pendente |
-| BL-FUN-03 | P0 | FUN-02 | RN-I02 | Recuperar e trocar senha | E-mail enfileirado; token expira e é uso único; senha atual na troca; revogação e testes negativos. | Pendente |
-| BL-FUN-04 | P0 | FUN-02 | RN-I03 | Perfil e avatar crop | Editar dados próprios; crop com prévia sem distorção, compressão server-side, MIME e acesso; substituição segura. | Pendente |
-| BL-FUN-05 | P0 | FUN-02 | RN-I04 | 2FA TOTP opcional | QR, confirmação, desafio, códigos recuperação uso único, reautenticar desativação; sem segredo em log. | Pendente |
-| BL-FUN-06 | P0 | FUN-01/02 | RN-I05, I06, I08, I09 | Modelo de papéis, permissões e escopo | Quatro papéis seedados editáveis, negação padrão; tests cross-tenant e escalada por API; admin geral protegido. | Pendente |
-| BL-FUN-07 | P0 | FUN-06 | RN-I07, I10 | Atribuição de clientes e horários | Cliente livre/atribuído permite/nega corretamente; janela cruzando meia-noite; mudança vale em sessão aberta. | Pendente |
-| BL-FUN-08 | P0 | FUN-06 | RN-I11, I15 | Usuários CRUD e ativação | Listar/criar/editar/inativar com auditoria e escopo; não apagar histórico/último admin; setup seguro. | Pendente |
-| BL-FUN-09 | P0 | FUN-06 | RN-I12, I13, I14 | Auditoria base e configurações seguras | Eventos redigidos e correlacionados; credenciais criptografadas e mascaradas; audit tests; sem log de segredos. | Pendente |
-| BL-FUN-10 | P0 | FUN-02/06 | RN-I06, I08 | Shell, login e rotas de matriz/cliente | Responsivo, estado loading/erro/vazio, menu por ação; API é autoridade; troca do escopo e logout sem dados residuais. | Pendente |
-| BL-FUN-11 | P0 | FUN-01/06 | DEC-003/023, RN-I15 | Migrations, seeders e contrato OpenAPI | MySQL testado; seeds idempotentes; schemas status e erros alinhados; endpoints versionados e testados. | Pendente |
+| BL-FUN-01 | P0 | — | DEC-002/003 | Inicializar Laravel 13 + MySQL, admin e TV React | Três aplicações instalam em ambiente limpo; lockfiles, .env.example, health e builds; nenhum segredo; docs de execução. | Em revisão — API Laravel 13/lockfile e builds JS executados; MySQL real bloqueado pelo socket do executor |
+| BL-FUN-02 | P0 | FUN-01 | RN-I01, I14, DEC-032 | Login/logout e credenciais humanas | Credenciais inválidas retornam genérico; usuário inativo negado; sessão revogável, throttle, endpoints protegidos; ADR de auth. | Em revisão — 22 testes de API cobrem login, logout, sessão stateful, inativo, bearer inválido e rate-control configurado |
+| BL-FUN-03 | P0 | FUN-02 | RN-I02 | Recuperar e trocar senha | E-mail enfileirado; token expira e é uso único; senha atual na troca; revogação e testes negativos. | Em revisão — reset de uso único, resposta genérica, fila criptografada e troca com senha atual testados |
+| BL-FUN-04 | P0 | FUN-02 | RN-I03 | Perfil e avatar crop | Editar dados próprios; crop com prévia sem distorção, compressão server-side, MIME e acesso; substituição segura. | Em revisão — crop React, reencode JPEG 256, storage privado e substituição testados |
+| BL-FUN-05 | P0 | FUN-02 | RN-I04 | 2FA TOTP opcional | QR, confirmação, desafio, códigos recuperação uso único, reautenticar desativação; sem segredo em log. | Em revisão — enrollment, QR, confirmação, desafio por recovery code e descarte de código testados |
+| BL-FUN-06 | P0 | FUN-01/02 | RN-I05, I06, I08, I09 | Modelo de papéis, permissões e escopo | Quatro papéis seedados editáveis, negação padrão; tests cross-tenant e escalada por API; admin geral protegido. | Em revisão — matriz de permissões, delegação e bloqueio cross-client cobertos; MySQL/merge pendentes |
+| BL-FUN-07 | P0 | FUN-06 | RN-I07, I10 | Atribuição de clientes e horários | Cliente livre/atribuído permite/nega corretamente; janela cruzando meia-noite; mudança vale em sessão aberta. | Em revisão — atribuição livre/restrita, operador inativo e janela semanal/meia-noite testados |
+| BL-FUN-08 | P0 | FUN-06 | RN-I11, I15 | Usuários CRUD e ativação | Listar/criar/editar/inativar com auditoria e escopo; não apagar histórico/último admin; setup seguro. | Em revisão — CRUD, soft delete, ativação, revogação de sessões e comando de bootstrap implementados/testados |
+| BL-FUN-09 | P0 | FUN-06 | RN-I12, I13, I14 | Auditoria base e configurações seguras | Eventos redigidos e correlacionados; credenciais criptografadas e mascaradas; audit tests; sem log de segredos. | Em revisão — request ID, auditoria, segredo cifrado/mascarado e parâmetros validados; retenção ainda futura |
+| BL-FUN-10 | P0 | FUN-02/06 | RN-I06, I08 | Shell, login e rotas de matriz/cliente | Responsivo, estado loading/erro/vazio, menu por ação; API é autoridade; troca do escopo e logout sem dados residuais. | Em revisão — shell React, login, perfil, menu por permissão, estados e busca paginada; E2E de navegador pendente |
+| BL-FUN-11 | P0 | FUN-01/06 | DEC-003/023, RN-I15 | Migrations, seeders e contrato OpenAPI | MySQL testado; seeds idempotentes; schemas status e erros alinhados; endpoints versionados e testados. | Em revisão — migration/seed/demo, OpenAPI e rotas versionadas incluídos; MySQL real e validação de schema pendentes |
 
 ## ME-02 — Clientes, unidades e identidade (5 itens)
 
@@ -112,4 +112,5 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 | BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Pendente |
 
 ## Total
-67 itens, incluindo 8 de homologação. Nenhum verificado no marco do PR #1; FUN-01 está parcialmente implementado em revisão (não conta na métrica). Evidência de progresso só após implementação e testes; manter atualização na mesma alteração de código.
+67 itens, incluindo 8 de homologação. Nenhum item está verificado na main no início deste PR. FUN-01–FUN-11 estão em revisão por este PR, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real. O restante do backlog continua pendente.
+
