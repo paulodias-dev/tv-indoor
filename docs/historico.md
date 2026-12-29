@@ -31,7 +31,7 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 
 ## Evidência ME-03 — mídia e publicidade em revisão
 
-- Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67` (merge da ME-02 na cadeia `feat/me01-identidade-acesso`); branch de trabalho `feat/me03-midias-publicidade`. O PR será aberto sem draft e sem merge automático.
+- Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67` (merge da ME-02 na cadeia `feat/me01-identidade-acesso`); branch `feat/me03-midias-publicidade`; PR [#5](https://github.com/paulodias-dev/tv-indoor/pull/5) aberto sem draft e sem merge automático. Head remoto: `73cb48a777bad355759b05340cf92a3edbcb3f56`.
 - API: migration incremental para `media_assets`, `media_objects`, `media_jobs`, exports, deleções, publicidades, variantes, destinos, versões e revisões de manifesto; serviços de upload/processamento/ledger/backup/reconciliação, publicidade/fallback e manifesto; jobs de FFmpeg, ZIP e render de imagem com música; autorização e auditoria por escopo.
 - Admin: biblioteca de mídias com upload, limites iniciais, ocupação, download, arquivar/restaurar/excluir, backup ZIP e feature de publicidades com rascunho, variante, prévia, publicação, pause/play e fallback institucional.
 - Contratos: OpenAPI `1.0.0-me03`, 73 paths após inclusão dos contratos de mídia, publicidade e manifesto; `GET /clients/{clientId}/content-manifest` é integração intermediária da ME-03 e não substitui a credencial do player da ME-04.

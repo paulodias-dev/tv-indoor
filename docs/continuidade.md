@@ -32,7 +32,7 @@ Regras que não podem ser inventadas na retomada: preços/limites comerciais rea
 
 ## Checkpoint desta ME-03
 
-Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67`, merge do PR #4 na cadeia `feat/me01-identidade-acesso`. Branch: `feat/me03-midias-publicidade`, ainda sem PR remoto no momento deste registro; não trocar a base para `main` porque ela não contém integralmente o encadeamento da ME-02.
+Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67`, merge do PR #4 na cadeia `feat/me01-identidade-acesso`. Branch: `feat/me03-midias-publicidade`, PR [#5](https://github.com/paulodias-dev/tv-indoor/pull/5) aberto sem draft e sem merge automático, head remoto `73cb48a777bad355759b05340cf92a3edbcb3f56`. Não trocar a base para `main` porque ela não contém integralmente o encadeamento da ME-02.
 
 Implementado: biblioteca privada por cliente/matriz; upload com MIME/tamanho e cota de plano; Intervention Image com derivado/miniatura; jobs de vídeo/áudio via FFmpeg; ledger de objetos e resumo de bytes; filtros de uso; arquivamento/restauração; exclusão definitiva com motivo, vínculos, fallback e auditoria; download assinado; exportação ZIP com manifesto/expiração/confirmação humana; reconciliação dry-run; CRUD de publicidade; variantes H/V; imagem com áudio renderizada em fila quando FFmpeg está disponível; preview obrigatório; publicação versionada; vigência, pause/play, ordem, segmentação unidade/ponto/TV; fallback institucional; manifesto com revisão/URLs temporárias; Admin `MediaContent.tsx`; OpenAPI e documentação atualizados.
 

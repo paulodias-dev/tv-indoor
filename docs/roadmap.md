@@ -7,7 +7,7 @@ Atualizado em 28/12/2026. Não reiniciar o projeto quando mudar a IA ou o progra
 | 00 | Governança, escopo, estrutura inicial e expansão da documentação | Documental | — | PR #1 incorporado; documentação detalhada preservada |
 | 01 | FUN: fundação executável, identidade, perfil, TOTP, permissões, tenant, auditoria, front base, OpenAPI e testes | 11 | ME-00 | PR #3 incorporado na cadeia; gate MySQL real e homologação ainda pendentes |
 | 02 | CLI e FIN: cadastro, unidades/pontos, inventário básico TV, branding, planos, assinaturas, cobrança e parâmetros | 14 | ME-01 | PR #4 incorporado na cadeia `feat/me01-identidade-acesso`; gates externos pendentes |
-| 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR desta entrega em revisão; FFmpeg/S3/MySQL e homologação externa pendentes |
+| 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR #5 aberto sem draft; FFmpeg/S3/MySQL e homologação externa pendentes |
 | 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | Pendente |
 | 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | Pendente |
 | 06 | QA: homologação real de segurança, desempenho, gateway, storage, dispositivos e produção | 8 | ME-01–05 | Pendente |
@@ -40,5 +40,5 @@ Testes E2E, segurança e carga, custos AWS, MP sandbox, MySQL real, e-mail/filas
 - Baseline efetivamente verificada na main após PR #2: 0/59 (0,00%) código e 0/8 homologação. Este PR coloca FUN-01–FUN-11 em revisão, mas nenhum item vira Verificado antes do merge e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
 - Estado por item em backlog; nunca declarar macro concluída se um item obrigatório ou gate ainda não verificado. Se dependência externa bloqueia, documentar e manter pendência; não inventar porcentagem.
 ## Próximo passo
-Revisar o PR encadeado da ME-03, executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e validar S3 privado, worker FFmpeg, ZIP/backup e exclusão com armazenamento real autorizado. Depois do aceite, a próxima macro funcional é a ME-04: pareamento seguro, credencial individual, player, cache, heartbeat, telemetria e monitoramento de TVs.
+Revisar o PR #5 encadeado da ME-03, executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e validar S3 privado, worker FFmpeg, ZIP/backup e exclusão com armazenamento real autorizado. Depois do aceite, a próxima macro funcional é a ME-04: pareamento seguro, credencial individual, player, cache, heartbeat, telemetria e monitoramento de TVs.
 
