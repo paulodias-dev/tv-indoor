@@ -55,3 +55,11 @@ O inventário de TV não autentica nem pareia aparelho. Ele prepara a hierarquia
 
 O gateway usa um adapter único para Checkout Pro, Pix e consulta de pagamento. O segredo é escolhido pelo modo configurado, mantido cifrado em settings, e nunca é enviado ao Admin. Webhook valida HMAC, consulta estado autoritativo e passa por reconciliação transacional; o retorno do browser é apenas uma forma de iniciar a cobrança.
 
+## Implementação efetiva da ME-03
+
+ME-03 continua no monólito modular. `MediaService` concentra escopo, upload privado, Intervention Image, ledger, URLs assinadas, arquivamento, exclusão e reconciliação; `ProcessMediaJob`, `GenerateMediaExportJob` e `RenderAdVariantJob` executam as rotinas que não devem depender de request pesado. Vídeos e áudios só ficam publicáveis após processamento; a composição de imagem com música gera uma variante MP4 pelo worker FFmpeg e permanece falha explícita quando o binário não está disponível.
+
+`AdvertisementService` mantém o registro lógico separado dos binários, valida o mesmo cliente em todas as associações, grava prévia/snapshot/versionamento e controla rascunho, agendamento, ativo, pausa, expiração e arquivamento. `ManifestService` calcula conteúdo elegível por vigência, orientação e destinos; quando não há peça válida ou o cliente não está operacional, seleciona somente fallback institucional da matriz, sem expor cobrança. O manifesto de administração usa URL temporária e ainda não é o endpoint autenticado do player, que pertence à ME-04.
+
+O Admin ganhou a feature `MediaContent.tsx` com biblioteca, upload, filtros básicos, ocupação, download, backup ZIP e ações de ciclo de publicidade. A UI antecipa limites e estados, mas a API continua sendo autoridade para permissão, escopo, processamento e publicação. S3, worker de fila, telemetria de reprodução e Smart TVs reais continuam gates de homologação.
+

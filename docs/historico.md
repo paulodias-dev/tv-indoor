@@ -29,3 +29,13 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 - Contratos: OpenAPI 1.0.0-me02 ampliado e route:list registrou 81 rotas versionadas. O player não recebeu pareamento nesta macro.
 - Percentual oficial continua 0/59 código e 0/8 homologação enquanto os PRs não foram incorporados. Em revisão: FUN-01–11, CLI-01–05 e FIN-01–09. MySQL real, Mercado Pago, S3, SMTP/filas, browser E2E, carga e Smart TVs continuam gates abertos.
 
+## Evidência ME-03 — mídia e publicidade em revisão
+
+- Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67` (merge da ME-02 na cadeia `feat/me01-identidade-acesso`); branch `feat/me03-midias-publicidade`; PR [#5](https://github.com/paulodias-dev/tv-indoor/pull/5) aberto sem draft e sem merge automático. Head remoto: `73cb48a777bad355759b05340cf92a3edbcb3f56`.
+- API: migration incremental para `media_assets`, `media_objects`, `media_jobs`, exports, deleções, publicidades, variantes, destinos, versões e revisões de manifesto; serviços de upload/processamento/ledger/backup/reconciliação, publicidade/fallback e manifesto; jobs de FFmpeg, ZIP e render de imagem com música; autorização e auditoria por escopo.
+- Admin: biblioteca de mídias com upload, limites iniciais, ocupação, download, arquivar/restaurar/excluir, backup ZIP e feature de publicidades com rascunho, variante, prévia, publicação, pause/play e fallback institucional.
+- Contratos: OpenAPI `1.0.0-me03`, 73 paths após inclusão dos contratos de mídia, publicidade e manifesto; `GET /clients/{clientId}/content-manifest` é integração intermediária da ME-03 e não substitui a credencial do player da ME-04.
+- Testes executados: Admin `npm test` 5/5, `npm run build` aprovado e `git diff --check`; OpenAPI parseado com PyYAML. Teste PHP/Pint/route:list não executado: PHP e Composer não estão disponíveis no PATH deste executor. MySQL, S3, FFmpeg/FFprobe, ZipArchive, filas reais, E2E e Smart TVs continuam não verificados.
+- Regras afetadas: RN-M01–M15, RN-P01–P14, RN-S01–S04; nenhuma decisão comercial de preço, cota contratual real ou política de cache offline foi inventada. Os defaults de mídia são técnicos e continuam editáveis/gateados.
+- Percentual: 0/59 itens Verificados (0,00%) e 0/8 gates de homologação (0,00%) oficialmente, pois a cadeia ainda aguarda merge e MySQL/gates externos. Em revisão nesta macro: MID-01–10 e PUB-01–07.
+

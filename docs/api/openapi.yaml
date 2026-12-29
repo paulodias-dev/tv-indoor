@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: TV Indoor API
-  version: 1.0.0-me02
+  version: 1.0.0-me03
   description: >
-    Contrato executável das ME-01 e ME-02. O painel usa sessão web stateful
+    Contrato executável das ME-01, ME-02 e ME-03. O painel usa sessão web stateful
     do Laravel/Fortify e Sanctum para CSRF. Não existe bearer JWT para usuários
     humanos neste contrato. As rotas de cliente, inventário comercial, branding,
     planos, assinaturas, faturas e webhook do Mercado Pago estão documentadas.
@@ -25,6 +25,8 @@ tags:
   - name: Subscriptions
   - name: Invoices
   - name: Webhooks
+  - name: Media
+  - name: Advertisements
 paths:
   /api/v1/health:
     get:
@@ -760,6 +762,224 @@ paths:
       security: [{ sessionCookie: [], csrfToken: [] }]
       requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { mode: { type: string, enum: [sandbox, production] } } } } } }
       responses: { '200': { description: Conexão testada sem devolver segredo }, '422': { $ref: '#/components/responses/ValidationError' }, '503': { description: Credencial ausente ou gateway indisponível } }
+  /api/v1/media:
+    get:
+      tags: [Media]
+      summary: Lista a biblioteca privada dentro do escopo da sessão
+      operationId: listMedia
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: client_id, in: query, schema: { type: integer } }
+        - { name: media_type, in: query, schema: { type: string, enum: [image, video, audio] } }
+        - { name: orientation, in: query, schema: { type: string, enum: [horizontal, vertical, square, unknown] } }
+        - { name: unused_months, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: never_used, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Biblioteca paginada, content: { application/json: { schema: { $ref: '#/components/schemas/MediaPage' } } } } }
+    post:
+      tags: [Media]
+      summary: Faz upload privado e inicia processamento
+      operationId: uploadMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, file]
+              properties:
+                title: { type: string, maxLength: 180 }
+                client_id: { type: [integer, 'null'] }
+                file: { type: string, format: binary }
+      responses: { '201': { description: Mídia criada, content: { application/json: { schema: { $ref: '#/components/schemas/Media' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/media/summary:
+    get:
+      tags: [Media]
+      summary: Retorna bytes do ledger visível e timestamp de medição
+      operationId: mediaSummary
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Uso de storage, content: { application/json: { schema: { $ref: '#/components/schemas/MediaSummary' } } } } }
+  /api/v1/media/{id}:
+    get:
+      tags: [Media]
+      summary: Detalha uma mídia do escopo autorizado
+      operationId: showMedia
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia }, '404': { $ref: '#/components/responses/NotFound' } }
+    delete:
+      tags: [Media]
+      summary: Exclui definitivamente após confirmação e motivo
+      operationId: deleteMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm, motive], properties: { confirm: { type: boolean, const: true }, motive: { type: string, minLength: 3, maxLength: 500 } } } } } }
+      responses: { '200': { description: Resultado da exclusão }, '409': { description: Estado não permite a exclusão } }
+  /api/v1/media/{id}/download:
+    get:
+      tags: [Media]
+      summary: Download privado com URL assinada de curta duração
+      operationId: downloadMedia
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Binário privado }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '410': { description: Assinatura expirada } }
+  /api/v1/media/{id}/archive:
+    post:
+      tags: [Media]
+      summary: Arquiva sem remover os objetos
+      operationId: archiveMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia arquivada } }
+  /api/v1/media/{id}/restore:
+    post:
+      tags: [Media]
+      summary: Restaura uma mídia arquivada
+      operationId: restoreMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia restaurada } }
+  /api/v1/media-exports:
+    post:
+      tags: [Media]
+      summary: Enfileira backup ZIP privado
+      operationId: createMediaExport
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [media_ids], properties: { media_ids: { type: array, minItems: 1, maxItems: 500, items: { type: integer } } } } } } }
+      responses: { '202': { description: Exportação enfileirada ou concluída no driver síncrono } }
+  /api/v1/media-exports/{id}:
+    get:
+      tags: [Media]
+      summary: Consulta progresso e validade do backup
+      operationId: showMediaExport
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Estado do pacote } }
+  /api/v1/media-exports/{id}/confirm-backup:
+    post:
+      tags: [Media]
+      summary: Registra que o operador conferiu o HD físico
+      operationId: confirmMediaBackup
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Backup confirmado }, '409': { description: Pacote não pronto } }
+  /api/v1/media-exports/{id}/download:
+    get:
+      tags: [Media]
+      summary: Baixa ZIP privado temporário
+      operationId: downloadMediaExport
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: ZIP privado }, '410': { description: Pacote expirado } }
+  /api/v1/advertisements:
+    get:
+      tags: [Advertisements]
+      summary: Lista publicidades do escopo autorizado
+      operationId: listAdvertisements
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string, enum: [draft, scheduled, active, paused, expired, archived] } }]
+      responses: { '200': { description: Publicidades paginadas, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementPage' } } } } }
+    post:
+      tags: [Advertisements]
+      summary: Cria rascunho de publicidade do cliente ou fallback da matriz
+      operationId: createAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementWrite' } } } }
+      responses: { '201': { description: Rascunho criado }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/advertisements/{id}:
+    get:
+      tags: [Advertisements]
+      summary: Detalha publicidade, variantes e destinos
+      operationId: showAdvertisement
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Publicidade } }
+    put:
+      tags: [Advertisements]
+      summary: Edita e devolve a publicidade a rascunho
+      operationId: updateAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementWrite' } } } }
+      responses: { '200': { description: Publicidade atualizada } }
+  /api/v1/advertisements/{id}/variants:
+    post:
+      tags: [Advertisements]
+      summary: Define variante horizontal/vertical e áudio opcional
+      operationId: setAdvertisementVariant
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orientation, media_id], properties: { orientation: { type: string, enum: [horizontal, vertical] }, media_id: { type: integer }, audio_media_id: { type: [integer, 'null'] }, volume_percent: { type: integer, minimum: 0, maximum: 100 } } } } } }
+      responses: { '201': { description: Variante criada ou enfileirada } }
+  /api/v1/advertisements/{id}/targets:
+    put:
+      tags: [Advertisements]
+      summary: Substitui destinos da mesma empresa
+      operationId: syncAdvertisementTargets
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                targets:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      unit_id: { type: [integer, 'null'] }
+                      point_id: { type: [integer, 'null'] }
+                      tv_device_id: { type: [integer, 'null'] }
+                      sort_order: { type: integer, minimum: 0 }
+      responses: { '200': { description: Destinos atualizados } }
+  /api/v1/advertisements/{id}/preview:
+    post:
+      tags: [Advertisements]
+      summary: Marca a versão como pré-visualizada se todas variantes estiverem prontas
+      operationId: previewAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Prévia autorizada }, '422': { description: Variante incompleta ou inexistente } }
+  /api/v1/advertisements/{id}/publish:
+    post:
+      tags: [Advertisements]
+      summary: Publica versão agendada ou ativa e grava snapshot
+      operationId: publishAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Publicidade publicada } }
+  /api/v1/advertisements/{id}/status:
+    patch:
+      tags: [Advertisements]
+      summary: Pausa, dá play ou arquiva publicidade
+      operationId: changeAdvertisementStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [pause, play, archive] } } } } } }
+      responses: { '200': { description: Estado alterado } }
+  /api/v1/advertisements/{id}/order:
+    patch:
+      tags: [Advertisements]
+      summary: Altera ordem determinística da programação
+      operationId: reorderAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sort_order], properties: { sort_order: { type: integer, minimum: 0 } } } } } }
+      responses: { '200': { description: Ordem alterada } }
+  /api/v1/clients/{clientId}/content-manifest:
+    get:
+      tags: [Advertisements]
+      summary: Retorna manifesto versionado para preview operacional da empresa
+      operationId: clientContentManifest
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/ClientId' }, { name: orientation, in: query, schema: { type: string, enum: [horizontal, vertical], default: horizontal } }, { name: unit_id, in: query, schema: { type: integer } }, { name: point_id, in: query, schema: { type: integer } }, { name: tv_device_id, in: query, schema: { type: integer } }]
+      responses: { '200': { description: Manifesto com fallback, revisão e URLs temporárias, content: { application/json: { schema: { $ref: '#/components/schemas/ContentManifest' } } } } }
 components:
   securitySchemes:
     sessionCookie:
@@ -1207,3 +1427,86 @@ components:
         current_page: { type: integer }
         last_page: { type: integer }
         total: { type: integer }
+    Media:
+      type: object
+      required: [id, title, media_type, status, orientation, original_bytes, storage_bytes]
+      properties:
+        id: { type: integer }
+        client_id: { type: [integer, 'null'] }
+        scope: { type: string, enum: [matrix, client] }
+        title: { type: string }
+        media_type: { type: string, enum: [image, video, audio] }
+        status: { type: string, enum: [uploading, processing, ready, failed, archived, deleting, deleted] }
+        orientation: { type: string, enum: [horizontal, vertical, square, unknown] }
+        mime_type: { type: string }
+        original_bytes: { type: integer, minimum: 0 }
+        storage_bytes: { type: integer, minimum: 0 }
+        duration_seconds: { type: [integer, 'null'] }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+        checksum_sha256: { type: [string, 'null'] }
+        last_played_at: { type: [string, 'null'], format: date-time }
+        download_url: { type: [string, 'null'], format: uri }
+    MediaPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Media' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    MediaSummary:
+      type: object
+      required: [bytes, objects, measured_at]
+      properties:
+        bytes: { type: integer, minimum: 0 }
+        objects: { type: integer, minimum: 0 }
+        measured_at: { type: string, format: date-time }
+        by_client: { type: array, items: { type: object, properties: { client_id: { type: [integer, 'null'] }, bytes: { type: integer } } } }
+    AdvertisementWrite:
+      type: object
+      required: [title]
+      properties:
+        client_id: { type: [integer, 'null'] }
+        is_fallback: { type: boolean }
+        title: { type: string, maxLength: 180 }
+        category: { type: [string, 'null'], maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        duration_seconds: { type: integer, minimum: 1, maximum: 60, default: 60 }
+        starts_at: { type: [string, 'null'], format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        timezone: { type: string, default: America/Maceio }
+    Advertisement:
+      type: object
+      required: [id, title, status, duration_seconds, version, variants, targets]
+      properties:
+        id: { type: integer }
+        client_id: { type: [integer, 'null'] }
+        is_fallback: { type: boolean }
+        title: { type: string }
+        category: { type: [string, 'null'] }
+        status: { type: string, enum: [draft, scheduled, active, paused, expired, archived] }
+        duration_seconds: { type: integer }
+        starts_at: { type: [string, 'null'], format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        version: { type: integer }
+        variants: { type: array, items: { type: object, properties: { id: { type: integer }, orientation: { type: string }, media_id: { type: [integer, 'null'] }, audio_media_id: { type: [integer, 'null'] }, status: { type: string } } } }
+        targets: { type: array, items: { type: object, properties: { unit_id: { type: [integer, 'null'] }, point_id: { type: [integer, 'null'] }, tv_device_id: { type: [integer, 'null'] } } } }
+    AdvertisementPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Advertisement' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    ContentManifest:
+      type: object
+      required: [revision, server_time, orientation, authorization_until, items, fallback, operational]
+      properties:
+        revision: { type: string }
+        server_time: { type: string, format: date-time }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        authorization_until: { type: string, format: date-time }
+        fallback: { type: boolean }
+        fallback_reason: { type: [string, 'null'], enum: [no_valid_client_content, client_not_operational, null] }
+        operational: { type: boolean }
+        items: { type: array, items: { type: object, required: [ad_id, variant_id, duration_seconds, media_id, url], properties: { ad_id: { type: integer }, variant_id: { type: integer }, title: { type: string }, category: { type: [string, 'null'] }, duration_seconds: { type: integer }, order: { type: integer }, media_id: { type: integer }, media_type: { type: string }, mime_type: { type: string }, checksum_sha256: { type: [string, 'null'] }, bytes: { type: integer }, url: { type: string, format: uri } } } }

@@ -30,3 +30,11 @@ Evidências locais: API 29 testes/151 asserções em SQLite, Pint, lint PHP e ro
 
 Regras que não podem ser inventadas na retomada: preços/limites comerciais reais (DEC-027), múltiplas faturas/chargeback/tributos/migração de plano (DEC-030), e-mail/infra/domínios/dispositivos (DEC-029). Próxima macro funcional depois do aceite é ME-03 — biblioteca de mídia, processamento e publicidade; só iniciar após revisar a sequência dos PRs e executar o gate MySQL possível.
 
+## Checkpoint desta ME-03
+
+Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67`, merge do PR #4 na cadeia `feat/me01-identidade-acesso`. Branch: `feat/me03-midias-publicidade`, PR [#5](https://github.com/paulodias-dev/tv-indoor/pull/5) aberto sem draft e sem merge automático, head remoto `73cb48a777bad355759b05340cf92a3edbcb3f56`. Não trocar a base para `main` porque ela não contém integralmente o encadeamento da ME-02.
+
+Implementado: biblioteca privada por cliente/matriz; upload com MIME/tamanho e cota de plano; Intervention Image com derivado/miniatura; jobs de vídeo/áudio via FFmpeg; ledger de objetos e resumo de bytes; filtros de uso; arquivamento/restauração; exclusão definitiva com motivo, vínculos, fallback e auditoria; download assinado; exportação ZIP com manifesto/expiração/confirmação humana; reconciliação dry-run; CRUD de publicidade; variantes H/V; imagem com áudio renderizada em fila quando FFmpeg está disponível; preview obrigatório; publicação versionada; vigência, pause/play, ordem, segmentação unidade/ponto/TV; fallback institucional; manifesto com revisão/URLs temporárias; Admin `MediaContent.tsx`; OpenAPI e documentação atualizados.
+
+Evidências: Admin `npm test` 5/5 e `npm run build` aprovados; OpenAPI YAML válido com PyYAML; `git diff --check` aprovado. Bloqueios deste executor: `php` e `composer` ausentes, portanto não houve PHPUnit/Pint/route:list; MySQL real, S3/IAM, workers FFmpeg/filas, ZipArchive, E2E e Smart TVs ainda não foram homologados. A próxima macro, após revisão/aceite e gates da ME-03, é ME-04 — pareamento, player, cache, heartbeat, telemetria e monitoramento.
+

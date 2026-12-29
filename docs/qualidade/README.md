@@ -41,3 +41,10 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - Segurança financeira: dinheiro em centavos, tokens Mercado Pago cifrados no banco, modo sandbox/produção separado, payload de auditoria redigido, HMAC `x-signature`, consulta autoritativa do pagamento e idempotência por evento/pagamento. Nenhuma credencial real foi incluída.
 - Não verificado: MySQL real/concorrência de banco, credencial Mercado Pago sandbox/prod, S3/Intervention em storage remoto, SMTP/SES, filas/workers reais, E2E de browser, player/Smart TV, carga e produção. Fake de gateway e SQLite são evidência de unidade/feature, não homologação externa.
 
+## Evidência ME-03 em revisão
+
+- Implementação: migration incremental para ledger de mídia, jobs de processamento/exportação/render, serviços de mídia/publicidade/manifesto, controllers versionados e feature Admin `MediaContent.tsx`. A cobertura planejada inclui upload de imagem privado, isolamento A/B, processamento/ocupação, arquivar/restaurar/excluir com motivo, publicidade segmentada, preview obrigatório, publicação versionada, fallback e ZIP com confirmação humana.
+- Admin: `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados neste ambiente após a inclusão da biblioteca e publicidade. `git diff --check` aprovado.
+- API: a suíte `MediaAdvertisingTest.php` foi adicionada, mas não pôde ser executada neste executor porque os binários `php` e `composer` não estão disponíveis no PATH. Portanto não há contagem PHP aprovada para esta macro e não se deve declarar a API executada.
+- Não verificado: PHP/Pint/PHPUnit, route:list, OpenAPI parseado por ferramenta, MySQL real, S3/IAM, worker FFmpeg/FFprobe, ZIP/ZipArchive no runtime, filas reais, concorrência de cota, browser E2E, telemetria de reprodução, Smart TVs e produção. Esses gates permanecem abertos.
+
