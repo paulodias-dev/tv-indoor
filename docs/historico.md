@@ -52,7 +52,7 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 
 ## Evidência ME-05 — BI operacional, alertas e retenção em revisão
 
-- Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`; branch `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`, head `9505e04f557d2b9a4627aeffa14ca72d35cfdf86`.
+- Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`; branch `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`; commit principal de implementação `9505e04f557d2b9a4627aeffa14ca72d35cfdf86` e commit documental subsequente `1c11369ac782aed382b1ffda28041675c832d8b7`.
 - API: migration para alertas BI, agregados diários de playback, execuções de retenção e holds; serviços de dashboard/drilldowns, alertas deduplicados, agregação idempotente e retenção parametrizada; controllers, permissões, auditoria, comandos Artisan e scheduler; filtros de auditoria por evento, resultado, cliente e período.
 - Admin: dashboard operacional com indicadores, gráficos leves, tabelas de clientes, filtros, drilldowns sob demanda e central de alertas; painel de retenção em configurações com simulação, aplicação, histórico e holds; shell e estilos responsivos atualizados.
 - Contratos e docs: OpenAPI `1.0.0-me05`, 101 rotas e 50 schemas após parse YAML; regras de negócio BI, arquitetura, banco, backlog, roadmap, qualidade e este histórico atualizados.

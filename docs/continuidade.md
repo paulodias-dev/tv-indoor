@@ -50,7 +50,7 @@ Restrições: autorização offline continua efetivamente em zero conforme DEC-0
 
 ## Checkpoint desta ME-05
 
-Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, na branch `feat/me04-tv-player`. Branch de trabalho: `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`, head `9505e04f557d2b9a4627aeffa14ca72d35cfdf86`.
+Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, na branch `feat/me04-tv-player`. Branch de trabalho: `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`; commit principal de implementação `9505e04f557d2b9a4627aeffa14ca72d35cfdf86` e commit documental `1c11369ac782aed382b1ffda28041675c832d8b7`.
 
 Implementado: dashboard BI operacional, cards e gráficos leves, drilldowns de clientes/login/faturas/TVs/alertas/playback/armazenamento; alertas deduplicados e auditáveis; agregação diária idempotente; retenção de auditoria, sessões, playback bruto e agregados com parâmetros, simulação, aplicação e holds; filtros adicionais de auditoria; permissões, scheduler, OpenAPI, migration, modelos, seed, testes e documentação.
 
