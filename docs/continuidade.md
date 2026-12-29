@@ -22,7 +22,7 @@ Base: main 8c1e4fb220ef392edf78ad1ea77a0f42039b468a. Entrega: branch feat/me01-i
 
 ## Checkpoint desta ME-02
 
-Base lógica: head da `feat/me01-identidade-acesso` (`d96fa7976e779304cbc48afba7e07364f7fd2a99`) enquanto o PR da ME-01 aguarda revisão. Branch de trabalho: `feat/me02-clientes-financeiro`; o PR deve apontar para `feat/me01-identidade-acesso`, sem merge automático. Não trocar a base para `main` sem resolver a ME-01, para não repetir código.
+Base lógica: head da `feat/me01-identidade-acesso` (`d96fa7976e779304cbc48afba7e07364f7fd2a99`) enquanto o PR da ME-01 aguarda revisão. Branch de trabalho: `feat/me02-clientes-financeiro`, PR #4 apontando para `feat/me01-identidade-acesso`, head `bb8ca725900c4d51a4a6b9b975bd2090a7077f73`, sem merge automático. Não trocar a base para `main` sem resolver a ME-01, para não repetir código.
 
 Implementado: cadastro e situação de clientes; perfil de cobrança CPF/CNPJ; unidades, pontos/setores e inventário básico de TVs; branding matriz/cliente com upload privado e reprocessamento; planos versionados sem preços seedados; assinatura com snapshot e entitlement; fatura idempotente; Mercado Pago sandbox/produção configurável; Checkout/Pix adapters; webhook HMAC e reconciliação; avisos, tolerância de cinco dias, suspensão e reativação; telas comerciais do Admin; OpenAPI, schema, backlog e histórico atualizados.
 
