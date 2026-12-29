@@ -57,3 +57,14 @@ A migration `2026_12_28_120000_create_commercial_finance_tables.php` amplia `cli
 
 O serviço `Entitlement` valida limites de usuários e TVs em transação quando há assinatura `active` ou `grace`; antes do contrato ativo o cadastro preparatório pode ser montado. A concorrência real de índices, FKs, locks e unicidade ainda precisa ser certificada em MySQL 8.x. Não há plano, preço ou limite comercial seedado: DEC-027 continua pendente.
 
+## Schema efetivo da ME-03 — mídia, publicidade e manifesto
+
+A migration `2026_12_28_130000_create_media_advertising_tables.php` cria as tabelas `media_assets`, `media_objects`, `media_jobs`, `media_exports`, `media_export_items`, `media_deletion_logs`, `advertisements`, `ad_variants`, `ad_targets`, `ad_versions` e `manifest_revisions`.
+
+- `media_assets` guarda somente metadados, escopo (`client` ou `matrix`), estado, orientação, duração, dimensões, checksum e chave opaca; `media_objects` é o ledger de original, derivado, miniatura e demais objetos, com disco, bytes, checksum e estado de remoção.
+- Uploads e derivados ficam no filesystem privado escolhido por `MEDIA_FILESYSTEM` (local privado no desenvolvimento; S3 privado na implantação). Nenhum binário é armazenado no MySQL e nenhuma chave de bucket é usada como autorização.
+- `media_jobs` registra processamento idempotente; `media_exports` e `media_export_items` separam a solicitação de backup do conteúdo selecionado; `media_deletion_logs` preserva ator, cliente, motivo, vínculos e resultado sem preservar o binário apagado.
+- `advertisements` é o registro lógico; `ad_variants` separa horizontal/vertical e áudio opcional; `ad_targets` usa FKs explícitas para unidade, ponto e TV e um hash de destino para dedupe; `ad_versions` guarda snapshot publicado; `manifest_revisions` permite invalidar e versionar por cliente/matriz e orientação.
+
+As FKs e validações de serviço impedem a associação de mídia, unidade, ponto ou TV de outro cliente. A exclusão mantém o tombstone lógico e os metadados de auditoria, só reduzindo os objetos ativos depois da remoção confirmada. O ledger, a concorrência de cota, S3 versionado e constraints MySQL ainda precisam de homologação real antes de marcar MID/PUB como Verificado.
+

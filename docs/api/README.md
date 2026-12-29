@@ -1,4 +1,4 @@
-# Contratos API — ME-01 e ME-02 em revisão
+# Contratos API — ME-01, ME-02 e ME-03 em revisão
 
 Prefixos /api/v1 e /api/v1/player. O contrato executável desta entrega está em openapi.yaml. A autenticação humana foi decidida em DEC-032: sessão stateful Laravel/Fortify + cookie CSRF Sanctum, sem JWT no painel. Não confundir esta sessão com a futura credencial individual do player.
 
@@ -44,6 +44,16 @@ O scheduler executa `php artisan billing:process` por hora. A rotina envia no m�
 
 ## Manifesto conceitual
 device_id, revision, server_time, orientation, authorization_until, itens autorizados (ad_id, variant_id, duration, start/end, mime, URL temporária, checksum/bytes se aplicável, order), fallback, estado operacional, versão de compatibilidade. Resposta não inclui motivo financeiro, outras TVs, listas de clientes ou dados pessoais. Negociação de versão e expiração de URL distintas da autorização de reprodução. Exemplo não é contrato congelado.
+
+## Contratos efetivos da ME-03
+
+- Mídia: `GET /media`, `GET /media/summary`, `POST /media` multipart, `GET /media/{id}`, `POST /media/{id}/archive`, `POST /media/{id}/restore`, `DELETE /media/{id}` e `GET /media/{id}/download`. O upload deriva o tipo por MIME, grava original em filesystem privado, processa imagem no serviço e enfileira vídeo/áudio; mídia `failed`, `processing` ou `archived` não é publicável.
+- Ocupação: `summary` soma somente objetos ativos do ledger visível e informa `measured_at`; filtros da biblioteca incluem cliente autorizado, tipo, orientação, status, nunca usada e não utilizada por meses. A publicação não é prova de reprodução; `last_played_at` será preenchido pelo player na ME-04.
+- Backup: `POST /media-exports` recebe IDs autorizados e cria ZIP privado com manifesto; `GET /media-exports/{id}` consulta estado; `POST /confirm-backup` registra conferência humana; `GET /download` usa assinatura temporária e expira. O sistema não exclui mídia automaticamente após download ou confirmação.
+- Publicidade: `GET/POST /advertisements`, `GET/PUT /advertisements/{id}`, `/variants`, `/targets`, `/preview`, `/publish`, `PATCH /status` e `PATCH /order`. Duração inicial máxima de 60 segundos, datas UTC com timezone explícito, variantes horizontal/vertical, áudio opcional, destinos por unidade/ponto/TV do mesmo cliente e fallback matricial sem mensagem de inadimplência.
+- Manifesto: `GET /clients/{clientId}/content-manifest` retorna `revision`, horário do servidor, orientação, autorização temporal, itens elegíveis, URLs temporárias, fallback e estado operacional. É contrato de prévia/integração intermediária da ME-03; a credencial e o endpoint próprio do aparelho serão fechados na ME-04.
+
+Todas as mutações de mídia/publicidade passam por sessão humana, CSRF e permissão server-side. Respostas não retornam chaves S3, segredos, caminhos locais ou dados de outro cliente.
 
 ## Testes obrigatórios
 Schema/validação e erro; autenticação e revogação; tentativas cruzadas; inputs inválidos; webhooks e comandos duplicados, expiração de convite, corrida de cota e exclusão; paginação/filtros e drilldown; contrato admin/player compatível; sem mocks de provedor declarados como integração real. Swagger/OpenAPI testado com versão da API.

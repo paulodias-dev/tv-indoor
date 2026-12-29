@@ -48,28 +48,28 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-MID-01 | P0 | CLI-01, FIN-02 | RN-M01, M02, M04 | Biblioteca e upload privado | Entidade separada de publicidade, quotas 10/200/10 MB e 60s; MIME/duração/escopo e cota concorrente. | Pendente |
-| BL-MID-02 | P0 | MID-01 | RN-M03, M14 | Workers de imagem, vídeo e áudio | Intervention Image, FFmpeg, status/retry, Full HD e metadados; falhas não publicáveis. | Pendente |
-| BL-MID-03 | P0 | MID-02 | RN-M03, M05 | Ledger de objetos S3 e cotas | Bytes por cliente e total incluem derivados/temporários; reconciliar divergência; não liberar antes de delete confirmado. | Pendente |
-| BL-MID-04 | P1 | MID-03 | RN-M05, M06, M15 | Gestão de ocupação e filtros | Tipo/orientação/tamanho/criação/última reprodução/nunca usada/período; timestamp de medição; sem vazamento. | Pendente |
-| BL-MID-05 | P1 | MID-01, PUB-04 | RN-M07, RN-P13 | Arquivar e restaurar | Alerta vínculos, afeta playlists, preserva binário e custo; restaura só se autorizado. | Pendente |
-| BL-MID-06 | P0 | MID-03, PUB-04/07 | RN-M08, M09, M10 | Exclusão definitiva segura | Aviso vínculos, confirmação/motivo; remove da programação e S3 original/derivados; audit e retry. | Pendente |
-| BL-MID-07 | P1 | MID-01 | RN-M11, M12 | Download individual | URL temporária, escopo revalidado e log, sem acesso privado cruzado. | Pendente |
-| BL-MID-08 | P1 | MID-07 | RN-M11, M12 | Backup em lote ZIP | Seleção, progresso, manifesto, arquivo seguro, dados completos/erro parcial, expiração e status. | Pendente |
-| BL-MID-09 | P1 | MID-06/08 | RN-M13 | Backup conferido e exclusão | Confirmação humana depois do download; não exclui automaticamente; mantém caminho avulso. | Pendente |
-| BL-MID-10 | P1 | MID-03/06 | RN-M14 | Reconciliação, órfãos e temporários | Dry-run, retenção, versão S3, referências, falhas visíveis; job idempotente e custo monitorado. | Pendente |
+| BL-MID-01 | P0 | CLI-01, FIN-02 | RN-M01, M02, M04 | Biblioteca e upload privado | Entidade separada de publicidade, quotas 10/200/10 MB e 60s; MIME/duração/escopo e cota concorrente. | Em revisão — API/Admin implementados; cota por plano e S3 real pendentes |
+| BL-MID-02 | P0 | MID-01 | RN-M03, M14 | Workers de imagem, vídeo e áudio | Intervention Image, FFmpeg, status/retry, Full HD e metadados; falhas não publicáveis. | Em revisão — imagem e jobs implementados; worker FFmpeg real pendente |
+| BL-MID-03 | P0 | MID-02 | RN-M03, M05 | Ledger de objetos S3 e cotas | Bytes por cliente e total incluem derivados/temporários; reconciliar divergência; não liberar antes de delete confirmado. | Em revisão — ledger, resumo e reconciliação implementados; S3 real/concurrency pendentes |
+| BL-MID-04 | P1 | MID-03 | RN-M05, M06, M15 | Gestão de ocupação e filtros | Tipo/orientação/tamanho/criação/última reprodução/nunca usada/período; timestamp de medição; sem vazamento. | Em revisão — filtros de escopo/uso e resumo implementados |
+| BL-MID-05 | P1 | MID-01, PUB-04 | RN-M07, RN-P13 | Arquivar e restaurar | Alerta vínculos, afeta playlists, preserva binário e custo; restaura só se autorizado. | Em revisão — arquivar/restaurar e invalidação implementados |
+| BL-MID-06 | P0 | MID-03, PUB-04/07 | RN-M08, M09, M10 | Exclusão definitiva segura | Aviso vínculos, confirmação/motivo; remove da programação e S3 original/derivados; audit e retry. | Em revisão — exclusão, vínculo e auditoria implementados; falha S3/retry real pendentes |
+| BL-MID-07 | P1 | MID-01 | RN-M11, M12 | Download individual | URL temporária, escopo revalidado e log, sem acesso privado cruzado. | Em revisão — URL assinada, autorização e log implementados |
+| BL-MID-08 | P1 | MID-07 | RN-M11, M12 | Backup em lote ZIP | Seleção, progresso, manifesto, arquivo seguro, dados completos/erro parcial, expiração e status. | Em revisão — fila/ZIP/manifesto/expiração implementados |
+| BL-MID-09 | P1 | MID-06/08 | RN-M13 | Backup conferido e exclusão | Confirmação humana depois do download; não exclui automaticamente; mantém caminho avulso. | Em revisão — confirmação humana implementada; restore físico ainda não homologado |
+| BL-MID-10 | P1 | MID-03/06 | RN-M14 | Reconciliação, órfãos e temporários | Dry-run, retenção, versão S3, referências, falhas visíveis; job idempotente e custo monitorado. | Em revisão — dry-run/marcação de objeto ausente implementados; varredura S3 real pendente |
 
 ## ME-03 — Publicidades e programação (7 itens)
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-PUB-01 | P0 | MID-01, CLI-03 | RN-P01, P02, P03 | Cadastro de publicidade e destinos | Título/categoria/vigência/duração, seleção por unidade/ponto/TV, escopo e dedupe. | Pendente |
-| BL-PUB-02 | P0 | PUB-01, MID-02 | RN-P04, P05 | Variantes horizontal/vertical e imagem com áudio | Prévia orientação, render em fila, volume; compatibilidade sem crop indevido. | Pendente |
-| BL-PUB-03 | P0 | PUB-02 | RN-P06, P07 | Prévia e publicação versionada | Obrigatória para versão, mídias prontas, datas/destinos; rascunho/agendada/ativa/expirada. | Pendente |
-| BL-PUB-04 | P0 | PUB-03 | RN-P08, P13, P14 | Edição/substituição, pausa, play e ordem | Permissão; invalidar versão e preservar histórico; não reativar expirado/bloqueado. | Pendente |
-| BL-PUB-05 | P0 | PUB-04 | RN-P03, P09 | Seleção e ordenação da programação | Elegibilidade por data/destino/status, determinismo, single/repeated items e atualização. | Pendente |
-| BL-PUB-06 | P0 | PUB-03, FIN-08 | RN-P10, P11 | Fallback institucional global | Matriz edita variantes, sem conteúdo/suspensão só institucional; não expor cobrança. | Pendente |
-| BL-PUB-07 | P0 | PUB-05/06 | RN-P12, P13 | Manifesto versionado e invalidação | Mudança/exclusão afeta TVs elegíveis, próxima peça válida/fallback; pausa total conforme decisão pendente. | Pendente |
+| BL-PUB-01 | P0 | MID-01, CLI-03 | RN-P01, P02, P03 | Cadastro de publicidade e destinos | Título/categoria/vigência/duração, seleção por unidade/ponto/TV, escopo e dedupe. | Em revisão — CRUD, escopo e destinos implementados |
+| BL-PUB-02 | P0 | PUB-01, MID-02 | RN-P04, P05 | Variantes horizontal/vertical e imagem com áudio | Prévia orientação, render em fila, volume; compatibilidade sem crop indevido. | Em revisão — variantes H/V e fila de render implementadas; homologação FFmpeg/TV pendente |
+| BL-PUB-03 | P0 | PUB-02 | RN-P06, P07 | Prévia e publicação versionada | Obrigatória para versão, mídias prontas, datas/destinos; rascunho/agendada/ativa/expirada. | Em revisão — prévia, snapshot, estados e vigência implementados |
+| BL-PUB-04 | P0 | PUB-03 | RN-P08, P13, P14 | Edição/substituição, pausa, play e ordem | Permissão; invalidar versão e preservar histórico; não reativar expirado/bloqueado. | Em revisão — edição, pause/play, ordem, histórico e auditoria implementados |
+| BL-PUB-05 | P0 | PUB-04 | RN-P03, P09 | Seleção e ordenação da programação | Elegibilidade por data/destino/status, determinismo, single/repeated items e atualização. | Em revisão — manifesto filtra vigência/destino e ordena deterministicamente |
+| BL-PUB-06 | P0 | PUB-03, FIN-08 | RN-P10, P11 | Fallback institucional global | Matriz edita variantes, sem conteúdo/suspensão só institucional; não expor cobrança. | Em revisão — fallback matricial sem mensagem financeira implementado |
+| BL-PUB-07 | P0 | PUB-05/06 | RN-P12, P13 | Manifesto versionado e invalidação | Mudança/exclusão afeta TVs elegíveis, próxima peça válida/fallback; pausa total conforme decisão pendente. | Em revisão — revisão, URL temporária e invalidação implementadas; player ME-04 pendente |
 
 ## ME-04 — Player, pareamento e monitoramento (11 itens)
 
