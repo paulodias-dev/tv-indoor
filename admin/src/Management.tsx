@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { allowed, request, type Me } from './http';
 import { Feedback, Field, Panel, message } from './ui';
+import { MatrixBranding } from './Commercial';
 type Hours={day:number;start:string;end:string};
 type Role={id:number;name:string;scope:'matrix'|'client';client_id:number|null;permissions:string[]};
 type Client={id:number;name:string;active:boolean};
@@ -72,7 +73,7 @@ export function Assignments(){
   return <Panel title="Carteira de atendimento"><Feedback error={operators.error||err} success={success}/><p className="muted">Sem operadores selecionados, o cliente fica livre para operadores autorizados.</p><ClientPicker value={client} disabled={busy} onChange={id=>{setLoaded(false);setClient(id);setSuccess('');setErr('');}}/>{client&&<div className="form-stack mt-4">{operators.data?.map(u=><label key={u.id}><input type="checkbox" checked={ids.includes(u.id)} disabled={busy||(!u.active||!!u.deleted_at)&&!ids.includes(u.id)} onChange={e=>setIds(e.target.checked?[...ids,u.id]:ids.filter(id=>id!==u.id))}/> {u.name} ({u.email}){!u.active||u.deleted_at?" — inativo/excluído":""}</label>)}<button className="primary" disabled={busy||!loaded||!operators.data} onClick={async()=>{if(!window.confirm('Salvar a carteira de atendimento?'))return;setBusy(true);try{await request('/scopes/clients/'+client+'/assignments','PUT',{user_ids:ids});setSuccess('Carteira salva.');}catch(e){setErr(message(e));}finally{setBusy(false);}}}>Salvar atribuições</button></div>}</Panel>;
 }
 export function Settings({me}:{me:Me}){
-  const [rev,setRev]=useState(0);return <div className="space-y-4">{allowed(me,'settings.global.manage')&&<NumericSettings revision={rev} changed={()=>setRev(v=>v+1)}/ >}{allowed(me,'integrations.configure')&&<Secrets revision={rev} changed={()=>setRev(v=>v+1)}/>}</div>;
+  const [rev,setRev]=useState(0);return <div className="space-y-4"><MatrixBranding me={me}/>{allowed(me,'settings.global.manage')&&<NumericSettings revision={rev} changed={()=>setRev(v=>v+1)}/ >}{allowed(me,'integrations.configure')&&<Secrets revision={rev} changed={()=>setRev(v=>v+1)}/>}</div>;
 }
 const settingLabels:Record<string,string>={billing_notice_days:'Antecedência da cobrança (dias)',billing_grace_days:'Tolerância (dias)',billing_intermediate_notice_day:'Aviso intermediário (dias; 0 desativado)',pairing_minutes:'Validade do pareamento (min)',heartbeat_seconds:'Heartbeat (s)',offline_seconds:'Offline (s)',bi_days:'Período BI (dias)',inactive_login_days:'Alerta sem login (dias)',image_max_mb:'Imagem (MB)',video_max_mb:'Vídeo (MB)',video_max_seconds:'Duração vídeo (s)',audio_max_mb:'Áudio (MB)',audit_months:'Retenção auditoria (meses)',tv_session_days:'Retenção sessão TV (dias)',playback_days:'Retenção reprodução (dias)',aggregate_months:'Retenção agregados (meses)','mercadopago.mode':'Ambiente Mercado Pago'};
 function NumericSettings({revision,changed}:{revision:number;changed:()=>void}){

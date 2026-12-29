@@ -50,6 +50,13 @@ export function Commercial({ me, initialTab = 'clients' }: { me: Me; initialTab?
   </div>;
 }
 
+export function MatrixBranding({ me }: { me: Me }) {
+  const [revision, setRevision] = useState(0);
+  const { data, error } = useLoad<Branding>('/branding/matrix', revision);
+  if (!allowed(me, 'brand.global.manage')) return null;
+  return <Panel title="Identidade da matriz"><Feedback error={error}/>{!data&&!error&&<p role="status">Carregando…</p>}<BrandingEditor me={me} clientId={null} value={data} onSaved={() => setRevision(v => v + 1)}/></Panel>;
+}
+
 function Clients({ me }: { me: Me }) {
   const [revision, setRevision] = useState(0); const [q, setQ] = useState(''); const [search, setSearch] = useState(''); const [selected, setSelected] = useState<Client | null>(null); const [creating, setCreating] = useState(false);
   const { data, error } = useLoad<Page<Client>>('/clients?page=1&q='+encodeURIComponent(search), revision);
