@@ -19,6 +19,10 @@ use App\Http\Controllers\ScopeController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TvInventoryController;
+use App\Http\Controllers\TvMonitoringController;
+use App\Http\Controllers\TvPairingController;
+use App\Http\Controllers\TvPlayerController;
+use App\Http\Controllers\PlayerMediaController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +30,11 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::get('health', fn () => response()->json(['status' => 'ok']));
     Route::post('webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:60,1');
+    Route::post('player/pairings', [TvPairingController::class, 'start'])->middleware('throttle:tv-pairing');
+    Route::get('player/pairings/{publicId}', [TvPairingController::class, 'poll'])->middleware('throttle:tv-poll');
+    Route::post('player/pairings/{publicId}/claim', [TvPairingController::class, 'claim'])->middleware('throttle:tv-poll');
+    Route::post('player/pairings/{publicId}/cancel', [TvPairingController::class, 'cancel'])->middleware('throttle:tv-poll');
+    Route::get('player/media/{id}/download', [PlayerMediaController::class, 'download'])->whereNumber('id')->name('player.media.download')->middleware(['signed', 'throttle:tv-media']);
     Route::middleware(['throttle:reset'])->group(function () {
         Route::post('auth/forgot-password', [AccountController::class, 'forgot']);
         Route::post('auth/reset-password', [AccountController::class, 'reset']);
@@ -53,6 +62,14 @@ Route::prefix('v1')->group(function () {
         Route::put('settings/{key}', [SettingsController::class, 'update']);
         Route::post('settings/mercadopago/test', [IntegrationController::class, 'testMercadoPago']);
         Route::get('audit', [AuditController::class, 'index']);
+
+        Route::get('tv-pairings', [TvPairingController::class, 'pending']);
+        Route::post('tv-pairings/{publicId}/approve', [TvPairingController::class, 'approve']);
+        Route::post('tv-pairings/{publicId}/decline', [TvPairingController::class, 'decline']);
+        Route::get('tv-devices/monitoring', [TvMonitoringController::class, 'index']);
+        Route::get('tv-devices/{id}/monitor', [TvMonitoringController::class, 'show'])->whereNumber('id');
+        Route::post('tv-devices/{id}/commands', [TvMonitoringController::class, 'command'])->whereNumber('id');
+        Route::post('tv-devices/{id}/revoke', [TvMonitoringController::class, 'revoke'])->whereNumber('id');
 
         Route::get('media', [MediaController::class, 'index']);
         Route::get('media/summary', [MediaController::class, 'summary']);
@@ -122,5 +139,14 @@ Route::prefix('v1')->group(function () {
         Route::get('invoices/{id}', [InvoiceController::class, 'show'])->whereNumber('id');
         Route::post('invoices/{id}/checkout', [InvoiceController::class, 'checkout'])->whereNumber('id');
         Route::post('invoices/{id}/pix', [InvoiceController::class, 'pix'])->whereNumber('id');
+    });
+    Route::middleware(['tv.credential', 'throttle:tv-runtime'])->prefix('player')->group(function (): void {
+        Route::post('sessions', [TvPlayerController::class, 'sessionStart']);
+        Route::post('sessions/end', [TvPlayerController::class, 'sessionEnd']);
+        Route::get('manifest', [TvPlayerController::class, 'manifest']);
+        Route::post('heartbeat', [TvPlayerController::class, 'heartbeat']);
+        Route::get('commands', [TvPlayerController::class, 'commands']);
+        Route::post('commands/{id}/ack', [TvPlayerController::class, 'acknowledge'])->whereNumber('id');
+        Route::post('playback-events', [TvPlayerController::class, 'playbackEvents']);
     });
 });

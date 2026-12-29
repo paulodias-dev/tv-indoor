@@ -8,7 +8,7 @@ Atualizado em 28/12/2026. Não reiniciar o projeto quando mudar a IA ou o progra
 | 01 | FUN: fundação executável, identidade, perfil, TOTP, permissões, tenant, auditoria, front base, OpenAPI e testes | 11 | ME-00 | PR #3 incorporado na cadeia; gate MySQL real e homologação ainda pendentes |
 | 02 | CLI e FIN: cadastro, unidades/pontos, inventário básico TV, branding, planos, assinaturas, cobrança e parâmetros | 14 | ME-01 | PR #4 incorporado na cadeia `feat/me01-identidade-acesso`; gates externos pendentes |
 | 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR #5 aberto sem draft; FFmpeg/S3/MySQL e homologação externa pendentes |
-| 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | Pendente |
+| 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | PR desta entrega em revisão; implementação vertical concluída, gates físicos/externos pendentes |
 | 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | Pendente |
 | 06 | QA: homologação real de segurança, desempenho, gateway, storage, dispositivos e produção | 8 | ME-01–05 | Pendente |
 
@@ -27,7 +27,7 @@ Cadastro básico e faturamento completo, unidades/pontos, inventário básico de
 ## ME-03 — publicidade e biblioteca
 CRUD e upload de mídia AWS, processamento, versões H/V, música em imagem, preview e publish, vigência/destinos/ordenação, estado e fallback. Biblioteca por cliente, bytes e última reprodução, arquivamento, download/ZIP, exclusão definitiva, auditoria e reconciliação. API de manifesto versionada e reutilizável pela ME-04; fontes de última exibição são preenchidas quando player pronto. Gate: fixtures e mídia real autorizada, custo/bytes, exclusão e backup validados; conectividade/TV física depende de ME-04/06.
 ## ME-04 — player operacional
-Cadastro/orientação, pareamento URL/código, notificação e aprovação remota, credencial individual, manifesto, loop, cache limitado, execução/ACK, heartbeat, monitoramento, logs e compatibilidade. Gate: duas empresas, três pontos, suspensão/retorno, falha de rede, cache e autoplay; janela offline tem de estar aprovada antes de habilitar cache autorizado offline. Testes físicos completos em ME-06.
+Cadastro/orientação, pareamento URL/código, notificação e aprovação remota, credencial individual, manifesto, loop, cache limitado, execução/ACK, heartbeat, monitoramento, logs e compatibilidade. A entrega implementa o fluxo vertical em `api/`, `admin/` e `tv/`: código público de uso único com segredo de polling, aprovação atômica por cliente/ponto, credencial opaca exclusiva do dispositivo, manifesto com URL assinada, Cache Storage limitado, estado derivado, comandos idempotentes, telemetria deduplicada e monitoramento com drilldown. O padrão de autorização offline continua em `0`, conforme DEC-028; o cache não autoriza reprodução ilimitada sem decisão adicional. Gate: duas empresas, três pontos, suspensão/retorno, falha de rede, cache e autoplay; testes físicos completos em ME-06.
 ## ME-05 — decisões rápidas e operação
 Dashboard BI e cliente, gráficos e widgets acionáveis, filtros 30 dias, alerta 7 dias de login, TV offline e plano mal utilizado, storage e financeiro, auditoria/retenção automatizada, parâmetros e UX de ambos ambientes. Gate: números reconciliados com listas/contratos, filtros e permissões, agregação/retention sem inflar banco, responsividade.
 ## ME-06 — certificação e ativação
@@ -40,5 +40,5 @@ Testes E2E, segurança e carga, custos AWS, MP sandbox, MySQL real, e-mail/filas
 - Baseline efetivamente verificada na main após PR #2: 0/59 (0,00%) código e 0/8 homologação. Este PR coloca FUN-01–FUN-11 em revisão, mas nenhum item vira Verificado antes do merge e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
 - Estado por item em backlog; nunca declarar macro concluída se um item obrigatório ou gate ainda não verificado. Se dependência externa bloqueia, documentar e manter pendência; não inventar porcentagem.
 ## Próximo passo
-Revisar o PR #5 encadeado da ME-03, executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e validar S3 privado, worker FFmpeg, ZIP/backup e exclusão com armazenamento real autorizado. Depois do aceite, a próxima macro funcional é a ME-04: pareamento seguro, credencial individual, player, cache, heartbeat, telemetria e monitoramento de TVs.
+Revisar os PRs encadeados da ME-03 e ME-04, executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e validar S3 privado, workers, ZIP/backup, exclusão, pareamento e player com armazenamento/dispositivo real autorizado. Após a incorporação e os gates aplicáveis, a próxima macro funcional é a ME-05: dashboard BI, alertas de inatividade/TV, drilldowns, auditoria, retenção e central de parâmetros.
 

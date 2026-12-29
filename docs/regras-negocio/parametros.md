@@ -26,6 +26,8 @@ Defaults abaixo são iniciais e editáveis, não limites constantes no código. 
 | Offline | 180 s | Global |
 | Comunicação atrasada | Pendente | Global; menor que offline |
 | Autorização/cache offline | Pendente | Global, não assumir reprodução ilimitada |
+| Orçamento técnico de preload do player | 32 MB | Dispositivo; proteção de memória/cache, não substitui autorização |
+| Expiração técnica de comando remoto | 15 minutos | Runtime TV; configurável por ambiente/setting antes de expor ao operador |
 | Dashboard período | 30 dias | Preferência/filtro |
 | Alerta sem login | 7 dias | Global/filtro |
 | Não utilização mídia | Filtro por intervalo (ex. 90 dias) | Não implica exclusão automática |

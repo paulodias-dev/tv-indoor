@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Advertisement;
 use App\Models\Client;
 use App\Models\ManifestRevision;
+use App\Models\MediaAsset;
+use App\Models\TvDevice;
 use Carbon\CarbonImmutable;
 
 final class ManifestService
@@ -31,7 +33,7 @@ final class ManifestService
         return 'm'.$matrix.'-c'.$own;
     }
 
-    public function build(Client $client, string $orientation, ?int $unitId = null, ?int $pointId = null, ?int $tvDeviceId = null): array
+    public function build(Client $client, string $orientation, ?int $unitId = null, ?int $pointId = null, ?int $tvDeviceId = null, bool $forPlayer = false): array
     {
         $now = CarbonImmutable::now();
         $subscription = $client->subscriptions()->latest('id')->first();
@@ -47,6 +49,8 @@ final class ManifestService
             $items = $this->items($ads, $unitId, $pointId, $tvDeviceId, $orientation);
         }
 
+        $mode = $items->isNotEmpty() ? ($fallback ? 'institutional' : 'content') : 'neutral';
+
         return [
             'revision' => $this->revision($client, $orientation),
             'server_time' => $now->toISOString(),
@@ -54,9 +58,21 @@ final class ManifestService
             'authorization_until' => $now->addMinutes(config('indoor.advertising.manifest_url_minutes', 10))->toISOString(),
             'items' => $items,
             'fallback' => $fallback,
-            'fallback_reason' => $fallback ? ($operational ? 'no_valid_client_content' : 'client_not_operational') : null,
+            'fallback_reason' => $forPlayer ? null : ($fallback ? ($operational ? 'no_valid_client_content' : 'client_not_operational') : null),
             'operational' => $operational,
+            'mode' => $mode,
         ];
+    }
+
+    public function assetAllowedForDevice(TvDevice $device, MediaAsset $asset): bool
+    {
+        $point = $device->point()->first();
+        if (! $point) {
+            return false;
+        }
+        $manifest = $this->build($device->client()->firstOrFail(), $device->orientation, $point->unit_id, $point->id, $device->id, true);
+
+        return collect($manifest['items'])->contains(fn (array $item): bool => (int) $item['media_id'] === (int) $asset->id);
     }
 
     private function items($ads, ?int $unitId, ?int $pointId, ?int $tvDeviceId, string $orientation)
@@ -86,7 +102,7 @@ final class ManifestService
                 'mime_type' => $asset->mime_type,
                 'checksum_sha256' => $asset->checksum_sha256,
                 'bytes' => $asset->original_bytes,
-                'url' => $this->media->downloadUrl($asset),
+                'url' => $this->media->downloadUrl($asset, $tvDeviceId),
             ];
         })->filter()->sortBy(fn (array $item) => sprintf('%010d-%010d', $item['order'], $item['ad_id']))->values();
 

@@ -38,3 +38,13 @@ Implementado: biblioteca privada por cliente/matriz; upload com MIME/tamanho e c
 
 Evidências: Admin `npm test` 5/5 e `npm run build` aprovados; OpenAPI YAML válido com PyYAML; `git diff --check` aprovado. Bloqueios deste executor: `php` e `composer` ausentes, portanto não houve PHPUnit/Pint/route:list; MySQL real, S3/IAM, workers FFmpeg/filas, ZipArchive, E2E e Smart TVs ainda não foram homologados. A próxima macro, após revisão/aceite e gates da ME-03, é ME-04 — pareamento, player, cache, heartbeat, telemetria e monitoramento.
 
+## Checkpoint desta ME-04
+
+Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, branch `feat/me03-midias-publicidade`, PR #5 aberto sem draft e sem merge automático. Branch de trabalho: `feat/me04-tv-player`; abrir PR encadeado com base `feat/me03-midias-publicidade`. Não trocar para `main`, porque a cadeia anterior ainda não foi incorporada.
+
+Implementado nesta macro: runtime de TV em migration/modelos/serviços/controllers; pareamento público com código e segredo de polling; aprovação remota com cliente/ponto/cota; credencial opaca exclusiva, hash/rotação/revogação; player com sessão, manifesto, mídia assinada, loop, fallback, preload limitado, heartbeat, comandos/ACK e playback em lote deduplicado; monitoramento Admin com resumo, filtros, drilldown e revogação; OpenAPI e documentação atualizados.
+
+Evidências locais: Admin `npm test` 5/5 e `npm run build`; TV `npm ci`, `npm test` 2/2 e `npm run build`; `git diff --check`; OpenAPI parseado com PyYAML. PHP/Composer não estão disponíveis neste executor, portanto PHPUnit/Pint/route:list não foram executados. MySQL, S3/IAM, workers/filas, FFmpeg, ZipArchive, E2E, Mercado Pago e Smart TVs físicas permanecem gates.
+
+Restrições: autorização offline continua efetivamente em zero conforme DEC-028; o cache local técnico não substitui autorização. Não marcar TV-01–11 como Verificado antes do merge, suíte PHP, MySQL e homologação aplicável. Depois da revisão/merge e gates, iniciar ME-05 — dashboard BI, alertas de login/TV, drilldown, auditoria, retenção e central de parâmetros.
+

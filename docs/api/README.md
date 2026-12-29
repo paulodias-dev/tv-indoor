@@ -1,4 +1,4 @@
-# Contratos API — ME-01, ME-02 e ME-03 em revisão
+# Contratos API — ME-01 a ME-04 em revisão
 
 Prefixos /api/v1 e /api/v1/player. O contrato executável desta entrega está em openapi.yaml. A autenticação humana foi decidida em DEC-032: sessão stateful Laravel/Fortify + cookie CSRF Sanctum, sem JWT no painel. Não confundir esta sessão com a futura credencial individual do player.
 
@@ -54,6 +54,18 @@ device_id, revision, server_time, orientation, authorization_until, itens autori
 - Manifesto: `GET /clients/{clientId}/content-manifest` retorna `revision`, horário do servidor, orientação, autorização temporal, itens elegíveis, URLs temporárias, fallback e estado operacional. É contrato de prévia/integração intermediária da ME-03; a credencial e o endpoint próprio do aparelho serão fechados na ME-04.
 
 Todas as mutações de mídia/publicidade passam por sessão humana, CSRF e permissão server-side. Respostas não retornam chaves S3, segredos, caminhos locais ou dados de outro cliente.
+
+## Contratos efetivos da ME-04
+
+O painel continua usando sessão stateful Laravel/Fortify e CSRF. O player não recebe essa sessão, não usa usuário/senha humano e não usa JWT: após aprovação remota, recebe uma credencial opaca exclusiva da TV, armazenada como hash no servidor, rotacionável e revogável. A credencial em texto puro só aparece na resposta de aprovação/polling do pareamento e não é registrada em auditoria, log ou manifesto.
+
+- Pareamento público: `POST /api/v1/player/pairings` cria uma solicitação com código curto legível, validade inicial de 60 minutos e segredo de polling separado; `GET /player/pairings/{publicId}` consulta somente com o segredo; `POST .../claim` confirma a entrega única da credencial; `POST .../cancel` cancela a solicitação. O código público identifica a tela, mas não autoriza aprovação sozinho.
+- Pareamento no painel: `GET /api/v1/tv-pairings` lista pendências do escopo; `POST .../{publicId}/approve` confere o código, valida cliente/ponto, orientação, assinatura/cota e concorrência, cria ou associa a TV e rotaciona a credencial; `POST .../decline` recusa. Aprovação concorrente tem um único vencedor transacional.
+- Runtime da TV: `POST /player/sessions`, `POST /player/sessions/end`, `GET /player/manifest`, `POST /player/heartbeat`, `GET /player/commands`, `POST /player/commands/{id}/ack` e `POST /player/playback-events` exigem a credencial opaca de dispositivo. O manifesto é calculado novamente pelo servidor, restringe cliente/ponto/orientação/vigência/estado e não expõe motivo financeiro ou dados de outras TVs.
+- Mídia do player: `GET /player/media/{id}/download` usa URL temporária assinada com `device_id` como vínculo de capacidade. O controller revalida TV ativa, credencial não revogada e presença do asset no manifesto atual; o parâmetro não substitui autorização server-side e não é um caminho público permanente.
+- Monitoramento: `GET /tv-devices/monitoring` entrega resumo e paginação com filtros; `GET /tv-devices/{id}/monitor` entrega drilldown; `POST .../commands` enfileira play/pausa/sync com idempotência, validade e ACK; `POST .../revoke` revoga a credencial. Estados `online`, `delayed`, `offline` e `never_connected` são derivados do último heartbeat, e autorização/conectividade são dimensões independentes.
+- Telemetria: heartbeat atualiza uma linha de estado por TV e não cria um log por requisição. Eventos de playback aceitam lote limitado, deduplicam por `device_id + event_id` e atualizam `last_played_at`; sessões, comandos e eventos detalhados ficam separados para retenção/agregação posterior.
+- Cache e offline: o player faz preload limitado localmente para reduzir interrupções, mas a janela de autorização offline efetiva permanece zero até decisão específica de DEC-028. Reconexão revalida manifesto/credencial; revogação ou bloqueio não deve ser contornada pelo cache.
 
 ## Testes obrigatórios
 Schema/validação e erro; autenticação e revogação; tentativas cruzadas; inputs inválidos; webhooks e comandos duplicados, expiração de convite, corrida de cota e exclusão; paginação/filtros e drilldown; contrato admin/player compatível; sem mocks de provedor declarados como integração real. Swagger/OpenAPI testado com versão da API.

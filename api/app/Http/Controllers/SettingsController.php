@@ -14,7 +14,7 @@ final class SettingsController extends Controller
     private const RULES = [
         'billing_notice_days' => 'integer|min:0|max:365', 'billing_grace_days' => 'integer|min:0|max:365', 'billing_intermediate_notice_day' => 'integer|min:0|max:365',
         'pairing_minutes' => 'integer|min:1|max:1440', 'heartbeat_seconds' => 'integer|min:10|max:3600',
-        'offline_seconds' => 'integer|min:20|max:86400', 'bi_days' => 'integer|min:1|max:365',
+        'offline_seconds' => 'integer|min:20|max:86400', 'offline_grace_seconds' => 'integer|min:0|max:86400', 'bi_days' => 'integer|min:1|max:365',
         'inactive_login_days' => 'integer|min:1|max:365', 'image_max_mb' => 'integer|min:1|max:1000',
         'video_max_mb' => 'integer|min:1|max:10000', 'video_max_seconds' => 'integer|min:1|max:3600', 'audio_max_mb' => 'integer|min:1|max:1000',
         'audit_months' => 'integer|min:1|max:120', 'tv_session_days' => 'integer|min:1|max:3650',

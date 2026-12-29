@@ -48,3 +48,12 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - API: a suíte `MediaAdvertisingTest.php` foi adicionada, mas não pôde ser executada neste executor porque os binários `php` e `composer` não estão disponíveis no PATH. Portanto não há contagem PHP aprovada para esta macro e não se deve declarar a API executada.
 - Não verificado: PHP/Pint/PHPUnit, route:list, OpenAPI parseado por ferramenta, MySQL real, S3/IAM, worker FFmpeg/FFprobe, ZIP/ZipArchive no runtime, filas reais, concorrência de cota, browser E2E, telemetria de reprodução, Smart TVs e produção. Esses gates permanecem abertos.
 
+## Evidência ME-04 em revisão
+
+- Admin: `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados após a inclusão de `TvMonitoring.tsx`. A feature cobre pendências de pareamento, aprovação/recusa, filtros, resumo, drilldown, comandos e revogação. Não é E2E de navegador.
+- TV: `npm ci`, `npm test` (**2/2**) e `npm run build` TypeScript/Vite aprovados. Os testes cobrem orientação da viewport e composição do caminho da API; o fluxo de pareamento/reprodução ainda precisa de teste de browser e aparelho real.
+- API: `TvRuntimeTest.php` foi incluído para pareamento, credencial, heartbeat, manifesto, eventos, comandos e monitoramento, mas não foi executado porque `php` e `composer` não estão disponíveis neste executor. Não declarar PHPUnit/Pint/route:list como aprovados.
+- Contrato: OpenAPI `1.0.0-me04` atualizado com rotas públicas de pareamento, sessão de TV, manifesto, heartbeat, comandos/ACK, playback, monitoramento, revogação e URL assinada de mídia; YAML parseado com PyYAML.
+- Qualidade de segurança: código público e segredo de polling são distintos; token de dispositivo é opaco/hash/revogável; painel mantém sessão stateful sem JWT; mídia do player revalida dispositivo e manifesto; eventos possuem dedupe; heartbeat atualiza estado sem log por requisição.
+- Não verificado: MySQL real/concorrência, S3/IAM, filas/workers, FFmpeg/FFprobe, ZipArchive, Mercado Pago, SMTP, browser E2E, carga, codecs/autoplay/fullscreen, cache em navegador de Smart TV e aparelhos físicos. A autorização offline efetiva permanece 0 conforme DEC-028.
+

@@ -63,3 +63,13 @@ ME-03 continua no monólito modular. `MediaService` concentra escopo, upload pri
 
 O Admin ganhou a feature `MediaContent.tsx` com biblioteca, upload, filtros básicos, ocupação, download, backup ZIP e ações de ciclo de publicidade. A UI antecipa limites e estados, mas a API continua sendo autoridade para permissão, escopo, processamento e publicação. S3, worker de fila, telemetria de reprodução e Smart TVs reais continuam gates de homologação.
 
+## Implementação efetiva da ME-04
+
+O fluxo de TV foi fechado verticalmente sem criar um serviço separado. `TvPairingService` cria e expira solicitações, armazena o código público e o segredo de polling de forma distinta, valida o vínculo cliente/unidade/ponto e aprova somente uma vez sob transação. `TvCredentialService` emite credencial opaca exclusiva, mantém apenas prefixo/hash, atualiza uso de forma econômica e revoga/rotaciona sem tocar na autenticação humana.
+
+`TvPlayerController` usa `EnsureTvCredential` antes das rotas de runtime. `TvRuntimeService` concentra sessão, manifesto, heartbeat, fila de comandos e telemetria; o estado atual é uma linha por dispositivo, enquanto sessões, comandos e eventos detalhados são entidades próprias. O manifesto para player usa URL assinada de mídia e revalida a elegibilidade do asset no download, porque o elemento de áudio/vídeo da TV não injeta o bearer da API. `TvMonitoringController` reaplica escopo/policies e expõe resumo, filtros, drilldown, comandos e revogação ao painel.
+
+O player React mantém o mínimo local necessário: token de TV, pareamento pendente e Cache Storage com orçamento técnico de 32 MB. Ele exibe o código, aguarda aprovação, reivindica a entrega única, inicia sessão, consulta manifesto, executa loop de imagem/vídeo/áudio, envia eventos deduplicáveis, faz heartbeat e reconhece comandos. A tela institucional/neutra nunca mostra inadimplência ou detalhes internos. O modo offline ainda não foi autorizado; ao reconectar, manifesto e credencial são revalidados.
+
+Essa separação mantém três fronteiras explícitas: sessão humana, credencial do dispositivo e autorização de conteúdo. Não há JWT para o painel, não há senha humana no controle remoto e o `device_id` de uma requisição nunca é aceito como prova de identidade. MySQL, S3, filas, codecs e aparelhos físicos continuam gates da homologação, não são tratados como validados pelos builds locais.
+

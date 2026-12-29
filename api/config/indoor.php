@@ -20,4 +20,9 @@ return [
         'max_duration_seconds' => 60,
         'manifest_url_minutes' => 10,
     ],
+    'tv' => [
+        'player_url' => env('TV_PLAYER_URL', env('APP_URL', 'http://localhost:8000').'/tv'),
+        'pairing_minutes' => (int) env('TV_PAIRING_MINUTES', 60),
+        'command_expiration_minutes' => (int) env('TV_COMMAND_EXPIRATION_MINUTES', 15),
+    ],
 ];
