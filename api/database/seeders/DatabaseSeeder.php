@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $roles = [
             ['code' => 'super-admin', 'name' => 'Administrador geral', 'scope' => 'matrix', 'permissions' => Permissions::all(), 'protected' => true],
-            ['code' => 'matrix-operator', 'name' => 'Operador matriz', 'scope' => 'matrix', 'permissions' => ['dashboard.view', 'alert.view', 'clients.view', 'ads.view', 'ads.create', 'ads.update', 'ads.preview', 'ads.publish', 'ads.pause', 'ads.play', 'ads.reorder', 'media.view', 'media.upload', 'tv.view', 'tv.monitor', 'tv.play', 'tv.pause'], 'protected' => false],
+            ['code' => 'matrix-operator', 'name' => 'Operador matriz', 'scope' => 'matrix', 'permissions' => ['dashboard.view', 'alert.view', 'alert.read', 'alert.resolve', 'clients.view', 'ads.view', 'ads.create', 'ads.update', 'ads.preview', 'ads.publish', 'ads.pause', 'ads.play', 'ads.reorder', 'media.view', 'media.upload', 'tv.view', 'tv.monitor', 'tv.play', 'tv.pause'], 'protected' => false],
             ['code' => 'client-admin', 'name' => 'Administrador cliente', 'scope' => 'client', 'permissions' => Permissions::SHARED, 'protected' => false],
             ['code' => 'client-operator', 'name' => 'Operador cliente', 'scope' => 'client', 'permissions' => ['tv.view', 'tv.play', 'tv.pause', 'tv.reorder'], 'protected' => false],
         ];

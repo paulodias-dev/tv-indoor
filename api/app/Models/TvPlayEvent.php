@@ -21,4 +21,9 @@ class TvPlayEvent extends Model
     {
         return $this->belongsTo(TvDevice::class, 'tv_device_id');
     }
+
+    public function advertisement(): BelongsTo
+    {
+        return $this->belongsTo(Advertisement::class);
+    }
 }

@@ -31,3 +31,12 @@
 | Reproduções | eventos válidos confirmados agregados por TV/campanha/período, sem duplicar |
 
 Gráficos recomendados: evolução de novos clientes/pagamentos, status e utilização de TVs, ocupação por cliente, exibições por período. Visualização e definição final refinadas em ME-05; não inventar números.
+
+## Implementação da ME-05
+
+- O endpoint de resumo é único, escopado pelo serviço Access, recebe período e filtros validados e retorna widgets, séries e top clientes. O período padrão é controlado por bi_days (30 dias seedados); o limite da consulta é 367 dias.
+- Cada métrica sensível possui visible e drilldown. Financeiro só aparece com invoices.view, storage com media.view, reprodução com playback.view, TVs com tv.monitor e alertas com alert.view. O Admin não usa a ausência de permissão para autorizar mutação.
+- O serviço de alertas gera fingerprints estáveis, reabre um alerta somente quando a condição volta a existir, resolve condições que desapareceram e expõe leitura/resolução auditadas. Pareamento pendente é global; login, TV, cobrança e mídia são associados ao cliente.
+- A agregação consolida started, completed, failed e duração por dia/cliente/TV/publicidade/mídia em bi_playback_daily. A chave de agregação é determinística e o upsert torna a rotina repetível.
+- O scheduler sincroniza alertas de hora em hora, agrega o dia anterior diariamente e executa a retenção configurada diariamente. Esses jobs não registram heartbeat individual e não tratam download, preview ou programação como reprodução confirmada.
+- Retenção inicial: auditoria 24 meses, sessões 30 dias, eventos detalhados 90 dias e agregados 12 meses. A aplicação financeira permanece fora da política genérica. retention_holds protege entidades de incidente/disputa; toda simulação, aplicação, criação e liberação é auditada.

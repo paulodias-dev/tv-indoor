@@ -22,6 +22,7 @@ final class Permissions
         'media.view', 'media.upload', 'media.replace', 'media.archive', 'media.restore', 'media.download', 'media.backup', 'media.delete_permanently',
         'tv.view', 'tv.create', 'tv.update', 'tv.activate', 'tv.pair', 'tv.revoke', 'tv.disable', 'tv.delete', 'tv.play', 'tv.pause', 'tv.reorder', 'tv.sync', 'tv.monitor',
         'playback.view', 'reports.view', 'reports.export', 'audit.view', 'audit.export',
+        'alert.read', 'alert.resolve',
     ];
 
     public static function all(): array

@@ -1,15 +1,15 @@
 # Roadmap oficial — TV Indoor
 
-Atualizado em 28/12/2026. Não reiniciar o projeto quando mudar a IA ou o programador. Leia [continuidade](continuidade.md), [decisões](decisoes.md), [backlog](backlog.md) e [regras](regras-negocio/README.md). Macroentregas são blocos completos de módulo com dependências, entregáveis e gates; não subdividir em PRs pequenos por rotina. Se houver bloqueio real, deixar claro o que falta e retomar exatamente o mesmo item.
+Atualizado em 29/12/2026. Não reiniciar o projeto quando mudar a IA ou o programador. Leia [continuidade](continuidade.md), [decisões](decisoes.md), [backlog](backlog.md) e [regras](regras-negocio/README.md). Macroentregas são blocos completos de módulo com dependências, entregáveis e gates; não subdividir em PRs pequenos por rotina. Se houver bloqueio real, deixar claro o que falta e retomar exatamente o mesmo item.
 
 | ME | Módulos e resultado | Itens | Dependência | Situação |
 |---|---|---:|---|---|
 | 00 | Governança, escopo, estrutura inicial e expansão da documentação | Documental | — | PR #1 incorporado; documentação detalhada preservada |
 | 01 | FUN: fundação executável, identidade, perfil, TOTP, permissões, tenant, auditoria, front base, OpenAPI e testes | 11 | ME-00 | PR #3 incorporado na cadeia; gate MySQL real e homologação ainda pendentes |
 | 02 | CLI e FIN: cadastro, unidades/pontos, inventário básico TV, branding, planos, assinaturas, cobrança e parâmetros | 14 | ME-01 | PR #4 incorporado na cadeia `feat/me01-identidade-acesso`; gates externos pendentes |
-| 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR #5 aberto sem draft; FFmpeg/S3/MySQL e homologação externa pendentes |
-| 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | PR desta entrega em revisão; implementação vertical concluída, gates físicos/externos pendentes |
-| 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | Pendente |
+| 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR #5 incorporado; FFmpeg/S3/MySQL e homologação externa pendentes |
+| 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | PR #6 incorporado; gates físicos/externos pendentes |
+| 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | Implementação em revisão; MySQL/DoD pendentes |
 | 06 | QA: homologação real de segurança, desempenho, gateway, storage, dispositivos e produção | 8 | ME-01–05 | Pendente |
 
 ## ME-00 — preservar contexto
@@ -37,8 +37,8 @@ Testes E2E, segurança e carga, custos AWS, MP sandbox, MySQL real, e-mail/filas
 - Código MVP: 59 itens BL (FUN 11 + CLI 5 + FIN 9 + MID 10 + PUB 7 + TV 11 + BI 6). Percentual = itens Verificados / 59 × 100, duas casas decimais; item parcial não conta. Itens têm granularidade de história, não representam horas.
 - Homologação: 8 gates QA; percentual separado = gates Verificados / 8 × 100.
 - Documentação ME-00: tracked separadamente, sem inflar código. Em revisão não conta como verificado; após merge, atualizar evidência.
-- Baseline efetivamente verificada na main após PR #2: 0/59 (0,00%) código e 0/8 homologação. Este PR coloca FUN-01–FUN-11 em revisão, mas nenhum item vira Verificado antes do merge e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
+- Baseline efetivamente verificada após a incorporação das macros anteriores: 0/59 (0,00%) código e 0/8 homologação. A ME-05 coloca BI-01–BI-06 em revisão, mas nenhum item vira Verificado antes da revalidação e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
 - Estado por item em backlog; nunca declarar macro concluída se um item obrigatório ou gate ainda não verificado. Se dependência externa bloqueia, documentar e manter pendência; não inventar porcentagem.
 ## Próximo passo
-Revisar os PRs encadeados da ME-03 e ME-04, executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e validar S3 privado, workers, ZIP/backup, exclusão, pareamento e player com armazenamento/dispositivo real autorizado. Após a incorporação e os gates aplicáveis, a próxima macro funcional é a ME-05: dashboard BI, alertas de inatividade/TV, drilldowns, auditoria, retenção e central de parâmetros.
+Executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x, validar S3 privado, workers, ZIP/backup, exclusão, pareamento/player e os novos agregados/retenção. Após a revisão da ME-05, a próxima macro funcional é a ME-06: QA, segurança, carga, integrações reais, aparelhos e produção.
 

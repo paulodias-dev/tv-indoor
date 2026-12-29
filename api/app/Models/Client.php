@@ -24,6 +24,11 @@ class Client extends Model
         return $this->belongsToMany(User::class, 'client_assigns')->withTrashed();
     }
 
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
     public function billingProfile(): HasOne
     {
         return $this->hasOne(BillingProfile::class);
