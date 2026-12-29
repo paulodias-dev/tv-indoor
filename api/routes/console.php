@@ -3,7 +3,11 @@
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\BiAggregationService;
+use App\Services\BiAlertService;
 use App\Services\BillingProcessor;
+use App\Services\RetentionService;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -40,6 +44,34 @@ Artisan::command('billing:process', function () {
     $this->info('Assinaturas suspensas: '.$result['subscriptions_suspended']);
 })->purpose('Processar lembretes, tolerância e suspensão de assinaturas');
 
+Artisan::command('bi:aggregate {--day=}', function () {
+    $day = $this->option('day') ? CarbonImmutable::parse((string) $this->option('day')) : CarbonImmutable::yesterday();
+    $result = app(BiAggregationService::class)->aggregate($day);
+    $this->info('Agregação BI concluída: '.$result['rows'].' agrupamento(s), '.$result['events'].' evento(s).');
+})->purpose('Consolidar eventos de reprodução em agregados diários');
+
+Artisan::command('bi:sync-alerts', function () {
+    $actor = User::query()->whereNull('client_id')->where('is_super_admin', true)->where('active', true)->first();
+    if (! $actor) {
+        $this->warn('Nenhum administrador geral ativo para sincronizar alertas.');
+
+        return 0;
+    }
+    app(BiAlertService::class)->sync($actor);
+    $this->info('Alertas BI sincronizados.');
+})->purpose('Detectar alertas operacionais deduplicados');
+
+Artisan::command('indoor:retention {--apply}', function () {
+    $result = app(RetentionService::class)->run((bool) $this->option('apply'));
+    $this->info(($result['applied'] ? 'Limpeza aplicada' : 'Simulação concluída').'.');
+    foreach ($result['counts'] as $type => $count) {
+        $this->line($type.': '.$count['eligible'].' elegível(is), '.$count['held'].' protegido(s).');
+    }
+})->purpose('Simular ou aplicar a política de retenção configurada');
+
 app()->booted(function (): void {
     app(Schedule::class)->command('billing:process')->hourly()->withoutOverlapping();
+    app(Schedule::class)->command('bi:sync-alerts')->hourly()->withoutOverlapping();
+    app(Schedule::class)->command('bi:aggregate')->dailyAt('01:15')->withoutOverlapping();
+    app(Schedule::class)->command('indoor:retention --apply')->dailyAt('02:15')->withoutOverlapping();
 });

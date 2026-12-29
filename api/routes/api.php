@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BiAlertController;
 use App\Http\Controllers\BillingProfileController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MediaController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\MercadoPagoWebhookController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\PointController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\ScopeController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubscriptionController;
@@ -62,6 +65,16 @@ Route::prefix('v1')->group(function () {
         Route::put('settings/{key}', [SettingsController::class, 'update']);
         Route::post('settings/mercadopago/test', [IntegrationController::class, 'testMercadoPago']);
         Route::get('audit', [AuditController::class, 'index']);
+        Route::get('dashboard', [DashboardController::class, 'summary']);
+        Route::get('dashboard/drilldowns/{type}', [DashboardController::class, 'drilldown']);
+        Route::get('alerts', [BiAlertController::class, 'index']);
+        Route::patch('alerts/{id}/read', [BiAlertController::class, 'read'])->whereNumber('id');
+        Route::patch('alerts/{id}/resolve', [BiAlertController::class, 'resolve'])->whereNumber('id');
+        Route::get('retention/runs', [RetentionController::class, 'runs']);
+        Route::post('retention/run', [RetentionController::class, 'execute']);
+        Route::get('retention/holds', [RetentionController::class, 'holds']);
+        Route::post('retention/holds', [RetentionController::class, 'createHold']);
+        Route::delete('retention/holds/{id}', [RetentionController::class, 'releaseHold'])->whereNumber('id');
 
         Route::get('tv-pairings', [TvPairingController::class, 'pending']);
         Route::post('tv-pairings/{publicId}/approve', [TvPairingController::class, 'approve']);

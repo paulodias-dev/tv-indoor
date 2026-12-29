@@ -81,3 +81,14 @@ Invariantes efetivas: pairing público é UUID opaco; segredo de polling e token
 
 O monitoramento deriva `online` pelo intervalo configurado, `delayed` entre o limite de comunicação e o offline, `offline` após o limite e `never_connected` sem heartbeat. O estado financeiro/operacional da assinatura não é colapsado com conectividade. A retenção detalhada, agregação diária e política de autorização offline ainda pertencem à ME-05/ME-06; a janela efetiva offline permanece zero enquanto DEC-028 não for aprovada.
 
+## Schema efetivo da ME-05
+
+A migration `2026_12_29_150000_create_bi_operation_tables.php` acrescenta quatro tabelas curtas e separadas:
+
+- `bi_alerts`: alerta deduplicado por fingerprint, cliente opcional para alertas matriciais, severidade/status, contexto mínimo e timestamps de detecção/leitura/resolução.
+- `bi_playback_daily`: agregado diário por cliente, TV, publicidade e mídia, com contagens started/completed/failed, duração e chave determinística única para upsert idempotente.
+- `retention_runs`: histórico de simulação/aplicação, status, ator, contagens elegíveis/protegidas e erro redigido.
+- `retention_holds`: retenção excepcional por tipo/ID, motivo, criador, expiração e liberação. O vínculo polimórfico é controlado por whitelist no serviço e não por FK genérica.
+
+Índices priorizam cliente/status/data, tipo/status de alerta, dia/agregação e entidade/status de hold. O processo não apaga financeiro por esta política genérica; registros protegidos por hold ficam fora da seleção de limpeza. A validação real de FKs, índices e planos de consulta no MySQL 8.x permanece gate da ME-06.
+

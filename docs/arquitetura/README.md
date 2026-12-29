@@ -73,3 +73,11 @@ O player React mantém o mínimo local necessário: token de TV, pareamento pend
 
 Essa separação mantém três fronteiras explícitas: sessão humana, credencial do dispositivo e autorização de conteúdo. Não há JWT para o painel, não há senha humana no controle remoto e o `device_id` de uma requisição nunca é aceito como prova de identidade. MySQL, S3, filas, codecs e aparelhos físicos continuam gates da homologação, não são tratados como validados pelos builds locais.
 
+## Implementação efetiva da ME-05
+
+O BI permanece dentro do monólito modular. `DashboardController` valida filtros e delega a `BiDashboardService`; o serviço reutiliza `Access` para limitar clientes, calcula widgets com consultas agregadas e só materializa drilldowns quando o operador clica. `BiAlertService` centraliza detecção, fingerprint, deduplicação, escopo, leitura e resolução. O Admin renderiza cards, séries simples, tabela de clientes, central de alertas e estados de carregamento/erro/vazio sem biblioteca gráfica adicional.
+
+Os eventos detalhados continuam em `tv_play_events` e são consolidados por `BiAggregationService` em `bi_playback_daily`, reduzindo custo de leitura do dashboard e preservando a distinção entre reprodução confirmada e sinal operacional. `RetentionService` usa os parâmetros globais, simula antes de aplicar, grava `retention_runs` e respeita `retention_holds`. Auditoria é consultável com filtros de evento, resultado, cliente e período.
+
+O scheduler executa sincronização de alertas, agregação diária e retenção aplicada com `withoutOverlapping`. Os jobs são idempotentes ou deduplicados por chave; não criam log por heartbeat. A ME-05 não adiciona exportação BI nem política financeira genérica: exportação e retenção fiscal continuam gates/decisões posteriores.
+

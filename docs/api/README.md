@@ -80,3 +80,13 @@ Schema/validação e erro; autenticação e revogação; tentativas cruzadas; in
 
 Em produção, use MySQL, sessão/filas adequadas, HTTPS, SESSION_SECURE_COOKIE=true, APP_DEBUG=false, e-mail SMTP/SES configurado e storage privado. O .env.example usa MAIL_MAILER=array para não gravar tokens de recuperação em log durante desenvolvimento.
 
+## Contratos efetivos da ME-05
+
+- GET /api/v1/dashboard entrega período, widgets, séries e top_clients. from/to/client_id/unit_id/point_id são validados; o serviço aplica o escopo da sessão e não confia em IDs do front.
+- GET /api/v1/dashboard/drilldowns/{type} abre clients, login_inactive, invoices, tvs, alerts, playback ou storage sob demanda. O detalhamento financeiro, de mídia, playback e TV repete a permissão específica do módulo.
+- GET /api/v1/alerts sincroniza e lista alertas deduplicados; PATCH /alerts/{id}/read marca leitura; PATCH /alerts/{id}/resolve resolve manualmente. Fingerprints e contexto não contêm segredo de TV, token de gateway ou payload cru.
+- GET /api/v1/retention/runs e POST /api/v1/retention/run expõem histórico e dry-run/aplicação somente a retention.manage. GET/POST/DELETE /api/v1/retention/holds permite proteger uma entidade, sempre com motivo e auditoria.
+- POST /api/v1/player/playback-events continua sendo a fonte de eventos detalhados. A agregação diária é executada por bi:aggregate e não muda o contrato do player; repetir o comando não cria linhas duplicadas.
+
+O OpenAPI desta macro é a versão 1.0.0-me05. O contrato segue sem JWT para usuários humanos e sem retorno de credenciais. Exportação BI permanece fora da implementação desta macro até uma decisão específica de formato, escopo e custo.
+

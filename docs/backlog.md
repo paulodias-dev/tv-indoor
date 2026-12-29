@@ -91,12 +91,12 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-BI-01 | P0 | CLI-05, FIN-09, TV-08 | RN-B01, B04, B06 | Dashboard matriz | Últimos 30 dias, filtros e widgets clicáveis com contagens coerentes, real/erro/vazio. | Pendente |
-| BL-BI-02 | P0 | BI-01 | RN-B01, B06 | Dashboard cliente | Mesmo contrato com escopo próprio, permissões, sem dados de outros clientes/global. | Pendente |
-| BL-BI-03 | P0 | BI-01, FUN-02, TV-08 | RN-B02, B03, B05 | Alertas de inatividade e pareamento | 7 dias sem login separado de TV sem conexão horas/dias; nunca acessou; leitura/resolução dedupe. | Pendente |
-| BL-BI-04 | P1 | BI-01, TV-10, MID-04 | RN-B04, B06, B08 | Gráficos e relatórios com drilldown | Clientes/pagamentos/uso TV/ocupação/exibição, agregados e filtros; exportação autorizada. | Pendente |
-| BL-BI-05 | P0 | FUN-09, TV-10 | RN-B07, B09, B10 | Consulta de auditoria e retenção | 24 meses/30 dias/90 dias/12 meses; dry-run, retenção excepcional, sem dados fiscais por política genérica. | Pendente |
-| BL-BI-06 | P1 | BI-01/02, FIN-09, MID-09 | RN-S01–S04 | Central de parâmetros e UX integrada | Valores editáveis, permissões e auditoria; estados vazios, carregamento, erros, mobile-first e atalhos. | Pendente |
+| BL-BI-01 | P0 | CLI-05, FIN-09, TV-08 | RN-B01, B04, B06 | Dashboard matriz | Últimos 30 dias, filtros e widgets clicáveis com contagens coerentes, real/erro/vazio. | Em revisão — API /dashboard, drilldowns e painel Admin implementados; MySQL/DoD pendentes |
+| BL-BI-02 | P0 | BI-01 | RN-B01, B06 | Dashboard cliente | Mesmo contrato com escopo próprio, permissões, sem dados de outros clientes/global. | Em revisão — escopo Access, filtros e drilldowns implementados; MySQL/DoD pendentes |
+| BL-BI-03 | P0 | BI-01, FUN-02, TV-08 | RN-B02, B03, B05 | Alertas de inatividade e pareamento | 7 dias sem login separado de TV sem conexão horas/dias; nunca acessou; leitura/resolução dedupe. | Em revisão — detecção, deduplicação, leitura/resolução e UI implementadas; MySQL/DoD pendentes |
+| BL-BI-04 | P1 | BI-01, TV-10, MID-04 | RN-B04, B06, B08 | Gráficos e relatórios com drilldown | Clientes/pagamentos/uso TV/ocupação/exibição, agregados e filtros; exportação autorizada. | Em revisão — gráficos, métricas financeiras/TV/storage/playback e drilldowns implementados; exportação e MySQL pendentes |
+| BL-BI-05 | P0 | FUN-09, TV-10 | RN-B07, B09, B10 | Consulta de auditoria e retenção | 24 meses/30 dias/90 dias/12 meses; dry-run, retenção excepcional, sem dados fiscais por política genérica. | Em revisão — filtros de auditoria, retenção, dry-run, execução agendada e holds implementados; revisão jurídica/MySQL pendentes |
+| BL-BI-06 | P1 | BI-01/02, FIN-09, MID-09 | RN-S01–S04 | Central de parâmetros e UX integrada | Valores editáveis, permissões e auditoria; estados vazios, carregamento, erros, mobile-first e atalhos. | Em revisão — parâmetros existentes alimentam BI/retenção, auditoria e dashboard responsivo integrados; MySQL/DoD pendentes |
 
 ## ME-06 — Homologação e produção (8 itens)
 
@@ -112,5 +112,5 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 | BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Pendente |
 
 ## Total
-67 itens, incluindo 8 de homologação. Nenhum item está verificado na main enquanto os PRs encadeados permanecem abertos. FUN-01–FUN-11, CLI-01–05, FIN-01–09, MID-01–10, PUB-01–07 e TV-01–11 estão em revisão, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. BI/QA continuam pendentes.
+67 itens, incluindo 8 de homologação. Os PRs #5 e #6 foram incorporados, mas nenhum item está verificado enquanto não houver revalidação e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. FUN-01–FUN-11, CLI-01–05, FIN-01–09, MID-01–10, PUB-01–07, TV-01–11 e BI-01–06 estão em revisão; QA continua pendente.
 
