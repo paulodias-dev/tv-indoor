@@ -46,6 +46,16 @@ export type PlayerCommand = {
   expires_at: string;
 };
 
+export class PlayerApiError extends Error {
+  public readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+    this.name = 'PlayerApiError';
+  }
+}
+
 export function viewportOrientation(width: number, height: number): Orientation {
   return height > width ? 'vertical' : 'horizontal';
 }
@@ -61,7 +71,7 @@ export async function playerRequest<T>(path: string, token?: string, init: Reque
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const response = await fetch(apiPath(path), { ...init, headers, credentials: 'omit', redirect: 'error', cache: 'no-store' });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) throw new Error(typeof data?.message === 'string' ? data.message : `Falha de comunicação (${response.status}).`);
+  if (!response.ok) throw new PlayerApiError(typeof data?.message === 'string' ? data.message : `Falha de comunicação (${response.status}).`, response.status);
 
   return data as T;
 }
@@ -104,6 +114,10 @@ export async function preloadManifest(manifest: PlayerManifest): Promise<void> {
   if (typeof caches === 'undefined' || Date.parse(manifest.authorization_until) <= Date.now()) return;
   let budget = 32 * 1024 * 1024;
   const cache = await caches.open('tv-indoor-player-v1');
+  const expected = new Set(manifest.items.map(item => item.url));
+  for (const request of await cache.keys()) {
+    if (!expected.has(request.url)) await cache.delete(request);
+  }
   for (const item of manifest.items) {
     if (item.media_type === 'audio' || item.bytes > budget) continue;
     try {

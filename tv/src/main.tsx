@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   cachedSource, clearDeviceToken, clearPairingSession, playerRequest, preloadManifest, readDeviceToken,
   readPairingSession, saveDeviceToken, savePairingSession, type ManifestItem, type Orientation, type PairingSession,
-  type PlaybackStatus, type PlayerCommand, type PlayerManifest, viewportOrientation,
+  type PlaybackStatus, type PlayerCommand, type PlayerManifest, PlayerApiError, viewportOrientation,
 } from './device';
 import './styles.css';
 
@@ -19,6 +19,7 @@ function Player() {
   const [source, setSource] = useState<string | null>(null);
   const [error, setError] = useState('');
   const pairingStarted = useRef(false);
+  const advanceLock = useRef<{ key: string; at: number } | null>(null);
   const orientation = manifest?.orientation ?? viewportOrientation(window.innerWidth, window.innerHeight);
   const current = manifest?.items[index % (manifest.items.length || 1)] ?? null;
   const sourceRef = useRef<string | null>(null);
@@ -99,11 +100,17 @@ function Player() {
     const sendHeartbeat = async () => {
       try {
         await playerRequest('/player/heartbeat', token, { method: 'POST', body: JSON.stringify({ session_id: sessionId, manifest_revision: manifest.revision, playback_status: paused ? 'paused' : current ? 'playing' : 'no_content', content_mode: manifest.mode, current_ad_id: current?.ad_id ?? null, current_media_id: current?.media_id ?? null, app_version: APP_VERSION }) });
-      } catch { setError('Comunicação temporariamente indisponível.'); }
+      } catch (error) {
+        if (error instanceof PlayerApiError && error.status === 401) loseCredential();
+        else setError('Comunicação temporariamente indisponível.');
+      }
     };
     void sendHeartbeat();
     const heartbeat = window.setInterval(() => void sendHeartbeat(), interval);
-    const refresh = window.setInterval(() => void refreshManifest(token).catch(() => setError('Não foi possível atualizar a programação.')), 60000);
+    const refresh = window.setInterval(() => void refreshManifest(token).catch((error) => {
+      if (error instanceof PlayerApiError && error.status === 401) loseCredential();
+      else setError('Não foi possível atualizar a programação.');
+    }), 60000);
     const commands = window.setInterval(() => void receiveCommands(), 5000);
     return () => { window.clearInterval(heartbeat); window.clearInterval(refresh); window.clearInterval(commands); };
   }, [token, sessionId, manifest?.revision, paused, current?.ad_id, current?.media_id]);
@@ -142,6 +149,10 @@ function Player() {
 
   function advance(item: ManifestItem) {
     if (!manifest || paused) return;
+    const key = `${manifest.revision}:${item.ad_id}:${item.variant_id}:${index}`;
+    const previous = advanceLock.current;
+    if (previous?.key === key && Date.now() - previous.at < 1000) return;
+    advanceLock.current = { key, at: Date.now() };
     void sendPlaybackEvent(item, 'completed');
     setIndex(value => manifest.items.length ? (value + 1) % manifest.items.length : 0);
   }
