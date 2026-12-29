@@ -81,3 +81,11 @@ Os eventos detalhados continuam em `tv_play_events` e são consolidados por `BiA
 
 O scheduler executa sincronização de alertas, agregação diária e retenção aplicada com `withoutOverlapping`. Os jobs são idempotentes ou deduplicados por chave; não criam log por heartbeat. A ME-05 não adiciona exportação BI nem política financeira genérica: exportação e retenção fiscal continuam gates/decisões posteriores.
 
+## Implementação efetiva da ME-06 incorporada na cadeia
+
+A ME-06 não cria um segundo ambiente ou serviço para mascarar a homologação. O código recebeu endurecimento de reconciliação financeira: valor e moeda do pagamento consultado são obrigatórios e precisam coincidir com a fatura; payload incompleto/divergente não libera assinatura. A criação de assinatura serializa o cliente sob transação para reduzir duplicidade concorrente.
+
+Os testes `SecurityBoundaryTest.php` e o caso de webhook incompleto documentam controles negativos no mesmo framework da API. O verificador sem dependências `scripts/qa-static.mjs` confere segredos versionados, fronteiras de autenticação, contratos, lockfiles e os builds/testes React. O runbook `docs/qa/README.md` organiza os oito gates, seus pré-requisitos e a evidência necessária. PHP/MySQL, gateway, AWS, workers, e-mail, carga, deploy e Smart TVs não são declarados validados sem ambiente/autorização correspondentes.
+
+A continuação do QA-01 adiciona `SecurityHeaders` ao pipeline global, HSTS somente em HTTPS, CSP mínima, rate limit de mídia por IP/dispositivo e allowlist de MIME real com extensão canônica para uploads. Esses controles são verificáveis no código e nos testes, mas não substituem a execução em PHP/MySQL, HTTPS real e storage autorizado.
+

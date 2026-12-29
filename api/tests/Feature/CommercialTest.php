@@ -132,6 +132,34 @@ final class CommercialTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
     }
 
+    public function test_webhook_does_not_confirm_without_exact_provider_amount_and_currency(): void
+    {
+        $this->enter($this->admin);
+        $this->putJson('/api/v1/clients/'.$this->a->id.'/billing-profile', $this->billing());
+        $plan = $this->postJson('/api/v1/plans', ['code' => 'strict-payment', 'name' => 'Strict payment', 'price_cents' => 9900, 'billing_period' => 'monthly'])->json();
+        $subscription = $this->postJson('/api/v1/clients/'.$this->a->id.'/subscriptions', [
+            'plan_version_id' => $plan['current_version']['id'], 'due_at' => now()->addDays(5)->toISOString(), 'status' => 'active',
+        ])->json();
+        $invoiceId = $subscription['invoices'][0]['id'];
+        DB::table('settings')->updateOrInsert(['key' => 'mercadopago.sandbox.access_token'], ['value' => Crypt::encryptString('token'), 'secret' => true, 'updated_at' => now(), 'created_at' => now()]);
+        DB::table('settings')->updateOrInsert(['key' => 'mercadopago.sandbox.webhook_secret'], ['value' => Crypt::encryptString('webhook-secret'), 'secret' => true, 'updated_at' => now(), 'created_at' => now()]);
+        Http::fake(['https://api.mercadopago.com/v1/payments/321' => Http::response([
+            'id' => 321, 'status' => 'approved', 'external_reference' => 'invoice:'.$invoiceId,
+        ], 200)]);
+
+        $requestId = 'req-'.Str::random(8);
+        $timestamp = (string) now()->timestamp;
+        $manifest = 'id:321;request-id:'.$requestId.';ts:'.$timestamp.';';
+        $signature = 'ts='.$timestamp.',v1='.hash_hmac('sha256', $manifest, 'webhook-secret');
+        $payload = ['id' => 'event-strict-321', 'type' => 'payment', 'action' => 'payment.updated', 'data' => ['id' => '321']];
+
+        $this->withHeaders(['x-signature' => $signature, 'x-request-id' => $requestId])
+            ->postJson('/api/v1/webhooks/mercadopago?data.id=321', $payload)->assertOk();
+
+        $this->assertDatabaseHas('invoices', ['id' => $invoiceId, 'status' => 'open']);
+        $this->assertDatabaseHas('payments', ['invoice_id' => $invoiceId, 'external_id' => '321', 'status' => 'amount_mismatch']);
+    }
+
     public function test_billing_processor_queues_once_and_suspends_after_tolerance(): void
     {
         $this->enter($this->admin);

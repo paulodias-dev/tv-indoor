@@ -50,11 +50,29 @@ Restrições: autorização offline continua efetivamente em zero conforme DEC-0
 
 ## Checkpoint desta ME-05
 
-Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, na branch `feat/me04-tv-player`. Branch de trabalho: `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`; commit principal de implementação `9505e04f557d2b9a4627aeffa14ca72d35cfdf86` e commit documental `1c11369ac782aed382b1ffda28041675c832d8b7`.
+Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, na branch `feat/me04-tv-player`. Branch de trabalho: `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) incorporado, base `feat/me04-tv-player`, head `ce7404e7d97f4ab1bd831749d4966f93df19936`, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`.
 
 Implementado: dashboard BI operacional, cards e gráficos leves, drilldowns de clientes/login/faturas/TVs/alertas/playback/armazenamento; alertas deduplicados e auditáveis; agregação diária idempotente; retenção de auditoria, sessões, playback bruto e agregados com parâmetros, simulação, aplicação e holds; filtros adicionais de auditoria; permissões, scheduler, OpenAPI, migration, modelos, seed, testes e documentação.
 
 Evidências locais: Admin `npm test` 7/7 e `npm run build` aprovados; OpenAPI `1.0.0-me05` parseado com 101 rotas e 50 schemas; `git diff --check` aprovado. A suíte `api/tests/Feature/BiOperationTest.php` foi adicionada, mas PHP/Composer/PHPUnit/Pint/route:list não estão disponíveis neste executor. MySQL real, S3/filas, browser E2E, exportação BI, carga, Mercado Pago e Smart TVs permanecem gates.
 
-Restrições: escopo e permissões devem ser revalidados em ambiente PHP/MySQL; dados financeiros estão excluídos da retenção automática; holds e execução de retenção são auditáveis; o percentual oficial continua 0/59 código e 0/8 homologação até DoD completo. Não fazer merge automático. Próxima macro: ME-06 — central de parâmetros, planos, cobrança Mercado Pago e ciclo de assinatura.
+Restrições: escopo e permissões devem ser revalidados em ambiente PHP/MySQL; dados financeiros estão excluídos da retenção automática; holds e execução de retenção são auditáveis; o percentual oficial continua 0/59 código e 0/8 homologação até DoD completo. A ME-05 foi incorporada; a próxima macro é a ME-06 de QA, certificação e ativação.
+
+## Checkpoint desta ME-06
+
+Base lógica: PR #7 incorporado, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) incorporado na branch encadeada `feat/me05-bi-operacao`, merge SHA `fc57c47e77f9734e64f16b47c43866f051d424b5`; entrega anterior `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
+
+Implementado nesta etapa: hardening de reconciliação financeira e criação concorrente de assinatura; testes negativos de fronteira de segurança, webhook incompleto e separação painel/player; verificador estático QA com JSON, strict e execução opcional dos frontends; runbook profissional QA-01–QA-08; atualização de backlog, roadmap, histórico, qualidade, arquitetura, regras financeiras e READMEs.
+
+Evidências registradas na entrega incorporada: `node --check scripts/qa-static.mjs` e `node scripts/qa-static.mjs --run-frontend --json` resultaram em 17 PASS, 0 FAIL e 2 BLOCKED; `npm test`/`npm run build` de Admin e TV passaram; OpenAPI foi parseado em 101 paths/50 schemas e `git diff --check` passou. A suíte PHP/Pint/route:list não foi executada por ausência de PHP/Composer. MySQL real, Mercado Pago sandbox, AWS/S3, filas, SMTP, browser E2E, carga, Smart TVs, backup/restore, HTTPS/deploy e produção permanecem gates bloqueados.
+
+Não transformar o verificador estático em certificação: QA-01 só poderá ser verificado após executar a suíte API e controles negativos em MySQL; QA-02–QA-08 exigem as contas, infraestrutura, dispositivos e autorizações descritos em `docs/qa/README.md`.
+
+## Continuação desta ME-06 — QA-01 hardening
+
+Branch de trabalho: `feat/me06-qa01-hardening`, criada sobre o head incorporado `fc57c47e77f9734e64f16b47c43866f051d424b5` da branch `feat/me05-bi-operacao`. Escopo: headers de segurança, HSTS condicional, endurecimento do MIME/extensão de upload, rate limit do download do player e testes estáticos/negativos correspondentes. PR desta continuação será aberto sem draft e sem merge automático.
+
+Evidência local desta continuação: `node --check scripts/qa-static.mjs`, `node scripts/qa-static.mjs --run-frontend --json`, testes/builds de Admin e TV e `git diff --check`; resultado do verificador: **19 PASS, 0 FAIL e 2 BLOCKED**. OpenAPI continua válido em 101 paths/50 schemas.
+
+Restrições: PHP/Composer/MySQL continuam ausentes neste executor; nenhuma homologação externa será declarada. Depois desta entrega, a retomada correta é executar QA-01 em PHP/MySQL e, na sequência, os gates QA-02–QA-08 com as contas e dispositivos autorizados.
 

@@ -10,7 +10,8 @@ Versão 1.1 — 28/12/2026. Este diretório é a fonte de verdade do produto e d
 5. [Parâmetros](regras-negocio/parametros.md) — valores iniciais e quem pode alterá-los.
 6. [Arquitetura](arquitetura/README.md), [modelo de dados](banco-de-dados/README.md) e [contratos API](api/README.md).
 7. [Roadmap](roadmap.md), [backlog](backlog.md) e [qualidade](qualidade/README.md).
-8. [Infraestrutura](infraestrutura/README.md), [continuidade](continuidade.md) e [histórico](historico.md).
+8. [Runbook de QA e ativação](qa/README.md).
+9. [Infraestrutura](infraestrutura/README.md), [continuidade](continuidade.md) e [histórico](historico.md).
 
 ## Convenções
 - RN identifica regras de negócio, BL identifica itens entregáveis, ME identifica macroentregas e DEC identifica decisões.

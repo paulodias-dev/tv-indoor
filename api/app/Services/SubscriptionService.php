@@ -16,10 +16,10 @@ final class SubscriptionService
 {
     public function create(Client $client, PlanVersion $version, CarbonImmutable $dueAt, string $status = 'pending'): Subscription
     {
-        abort_if($status === 'active' && ! $client->billingProfile?->isComplete(), 422, 'Complete o perfil de faturamento antes de ativar a assinatura.');
-        abort_if($client->subscriptions()->whereIn('status', ['pending', 'active', 'grace'])->exists(), 409, 'O cliente já possui uma assinatura em andamento.');
-
         return DB::transaction(function () use ($client, $version, $dueAt, $status): Subscription {
+            $client = Client::with('billingProfile')->lockForUpdate()->findOrFail($client->id);
+            abort_if($status === 'active' && ! $client->billingProfile?->isComplete(), 422, 'Complete o perfil de faturamento antes de ativar a assinatura.');
+            abort_if($client->subscriptions()->whereIn('status', ['pending', 'active', 'grace'])->lockForUpdate()->exists(), 409, 'O cliente já possui uma assinatura em andamento.');
             $version = PlanVersion::query()->whereKey($version->id)->where('active', true)->lockForUpdate()->firstOrFail();
             $snapshot = $this->snapshot($version);
             $subscription = $client->subscriptions()->create([
