@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: TV Indoor API
-  version: 1.0.0-me03
+  version: 1.0.0-me04
   description: >
-    Contrato executável das ME-01, ME-02 e ME-03. O painel usa sessão web stateful
+    Contrato executável das ME-01, ME-02, ME-03 e ME-04. O painel usa sessão web stateful
     do Laravel/Fortify e Sanctum para CSRF. Não existe bearer JWT para usuários
     humanos neste contrato. As rotas de cliente, inventário comercial, branding,
-    planos, assinaturas, faturas e webhook do Mercado Pago estão documentadas.
+    planos, assinaturas, faturas, mídia, publicidade, pareamento e runtime de TV
+    estão documentadas. O player usa credencial opaca exclusiva do dispositivo.
 servers:
   - url: /
     description: Mesma origem do painel/proxy
@@ -27,6 +28,7 @@ tags:
   - name: Webhooks
   - name: Media
   - name: Advertisements
+  - name: TV
 paths:
   /api/v1/health:
     get:
@@ -980,6 +982,212 @@ paths:
       security: [{ sessionCookie: [] }]
       parameters: [{ $ref: '#/components/parameters/ClientId' }, { name: orientation, in: query, schema: { type: string, enum: [horizontal, vertical], default: horizontal } }, { name: unit_id, in: query, schema: { type: integer } }, { name: point_id, in: query, schema: { type: integer } }, { name: tv_device_id, in: query, schema: { type: integer } }]
       responses: { '200': { description: Manifesto com fallback, revisão e URLs temporárias, content: { application/json: { schema: { $ref: '#/components/schemas/ContentManifest' } } } } }
+  /api/v1/player/pairings:
+    post:
+      tags: [TV]
+      summary: Inicia pareamento de uma TV sem credencial
+      operationId: startTvPairing
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TvPairingStart' }
+      responses:
+        '201': { description: Código e segredo temporário de polling, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingStartResponse' } } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/player/pairings/{publicId}:
+    get:
+      tags: [TV]
+      summary: Consulta o estado de pareamento com segredo de polling
+      operationId: pollTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+        - { name: secret, in: query, required: true, schema: { type: string, minLength: 32 }, description: Não registrar nem compartilhar este segredo }
+      responses:
+        '200': { description: Estado da solicitação, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingStatus' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/player/pairings/{publicId}/claim:
+    post:
+      tags: [TV]
+      summary: Marca a entrega única da credencial da TV
+      operationId: claimTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string, minLength: 32 } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Entrega já reivindicada ou solicitação não aprovada } }
+  /api/v1/player/pairings/{publicId}/cancel:
+    post:
+      tags: [TV]
+      summary: Cancela solicitação pública de pareamento
+      operationId: cancelTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string, minLength: 32 } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/tv-pairings:
+    get:
+      tags: [TV]
+      summary: Lista TVs aguardando aprovação no escopo humano
+      operationId: listTvPairings
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { description: Pendências paginadas, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingPage' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/tv-pairings/{publicId}/approve:
+    post:
+      tags: [TV]
+      summary: Aprova e vincula uma TV ao cliente/ponto
+      operationId: approveTvPairing
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PairingId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingApproval' } } } }
+      responses: { '200': { description: Pareamento aprovado sem expor credencial ao painel, content: { application/json: { schema: { type: object, required: [pairing, tv], properties: { pairing: { $ref: '#/components/schemas/TvPairingStatus' }, tv: { $ref: '#/components/schemas/Tv' } } } } } }, '409': { description: Pareamento expirado, já decidido ou cota excedida }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/tv-pairings/{publicId}/decline:
+    post:
+      tags: [TV]
+      summary: Recusa uma solicitação de pareamento
+      operationId: declineTvPairing
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PairingId' }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '409': { description: Pareamento já decidido } }
+  /api/v1/tv-devices/monitoring:
+    get:
+      tags: [TV]
+      summary: Lista estado e resumo operacional das TVs
+      operationId: monitorTvDevices
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: client_id, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [active, disabled, revoked] } }
+        - { name: connection_status, in: query, schema: { type: string, enum: [online, delayed, offline, never_connected] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: TVs, indicadores e contratado versus cadastrado/online, content: { application/json: { schema: { $ref: '#/components/schemas/TvMonitoringPage' } } } } }
+  /api/v1/tv-devices/{id}/monitor:
+    get:
+      tags: [TV]
+      summary: Exibe drilldown operacional de uma TV
+      operationId: showTvMonitor
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: TV, estado, sessões, comandos e eventos recentes, content: { application/json: { schema: { $ref: '#/components/schemas/TvMonitor' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/tv-devices/{id}/commands:
+    post:
+      tags: [TV]
+      summary: Enfileira comando remoto idempotente
+      operationId: queueTvCommand
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TvCommandWrite' } } } }
+      responses: { '200': { description: Comando pendente/entregue depois, content: { application/json: { schema: { $ref: '#/components/schemas/TvCommand' } } } }, '409': { description: Chave idempotente em conflito ou TV bloqueada } }
+  /api/v1/tv-devices/{id}/revoke:
+    post:
+      tags: [TV]
+      summary: Revoga credencial e desativa o dispositivo
+      operationId: revokeTvDevice
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/player/sessions:
+    post:
+      tags: [TV]
+      summary: Abre sessão operacional do player
+      operationId: startTvSession
+      security: [{ tvCredential: [] }]
+      responses: { '201': { description: Sessão criada, content: { application/json: { schema: { $ref: '#/components/schemas/TvSession' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/sessions/end:
+    post:
+      tags: [TV]
+      summary: Encerra sessão operacional do player
+      operationId: endTvSession
+      security: [{ tvCredential: [] }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/manifest:
+    get:
+      tags: [TV]
+      summary: Retorna manifesto autorizado para a própria TV
+      operationId: playerManifest
+      security: [{ tvCredential: [] }]
+      responses: { '200': { description: Manifesto sem detalhes financeiros, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerManifest' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/heartbeat:
+    post:
+      tags: [TV]
+      summary: Atualiza o estado da TV sem criar log por sinal
+      operationId: playerHeartbeat
+      security: [{ tvCredential: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { session_id: { type: string, format: uuid }, playback_status: { type: string, enum: [waiting, playing, paused, no_content, fallback, error] }, content_mode: { type: string, enum: [content, institutional, neutral] }, current_ad_id: { type: [integer, 'null'] }, current_media_id: { type: [integer, 'null'] }, manifest_revision: { type: [string, 'null'] }, app_version: { type: [string, 'null'] }, browser: { type: [string, 'null'] }, error_code: { type: [string, 'null'] }, error_message: { type: [string, 'null'] } } } } } }
+      responses: { '200': { description: Estado atualizado }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/commands:
+    get:
+      tags: [TV]
+      summary: Busca comandos pendentes da própria TV
+      operationId: playerCommands
+      security: [{ tvCredential: [] }]
+      responses: { '200': { description: Comandos com tentativa de entrega, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/TvCommand' } } } } } } } }
+  /api/v1/player/commands/{id}/ack:
+    post:
+      tags: [TV]
+      summary: Reconhece sucesso ou falha de comando
+      operationId: acknowledgeTvCommand
+      security: [{ tvCredential: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [acknowledged, failed] }, result: { type: [object, 'null'], additionalProperties: true }, error_code: { type: [string, 'null'] }, error_message: { type: [string, 'null'] } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/player/playback-events:
+    post:
+      tags: [TV]
+      summary: Envia eventos de reprodução em lote com deduplicação
+      operationId: playerPlaybackEvents
+      security: [{ tvCredential: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [event_id, event_type, occurred_at]
+                    properties:
+                      event_id: { type: string, maxLength: 100 }
+                      event_type: { type: string, enum: [started, completed, failed] }
+                      occurred_at: { type: string, format: date-time }
+                      advertisement_id: { type: [integer, 'null'] }
+                      media_id: { type: [integer, 'null'] }
+                      duration_seconds: { type: [integer, 'null'], minimum: 0 }
+                      payload: { type: [object, 'null'], additionalProperties: true }
+      responses: { '200': { description: Eventos aceitos e duplicatas reconhecidas }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/player/media/{id}/download:
+    get:
+      tags: [TV]
+      summary: Baixa mídia por URL temporária assinada do manifesto
+      operationId: playerMediaDownload
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: device_id, in: query, required: true, schema: { type: integer, minimum: 1 }, description: Vínculo de capacidade emitido pelo servidor; não é autenticação isolada }
+        - { name: expires, in: query, required: true, schema: { type: integer } }
+        - { name: signature, in: query, required: true, schema: { type: string } }
+      responses: { '200': { description: Binário privado autorizado }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' } }
 components:
   securitySchemes:
     sessionCookie:
@@ -992,9 +1200,15 @@ components:
       in: header
       name: X-XSRF-TOKEN
       description: Valor decodificado do cookie XSRF-TOKEN, enviado em toda mutação SPA.
+    tvCredential:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-tv-device-credential
+      description: Credencial opaca exclusiva da TV; não é JWT, não autentica usuários humanos e deve ser revogada/rotacionada.
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
     ClientId: { name: clientId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    PairingId: { name: publicId, in: path, required: true, schema: { type: string, format: uuid } }
     Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
   requestBodies:
     UserWrite:
@@ -1498,6 +1712,103 @@ components:
         current_page: { type: integer }
         last_page: { type: integer }
         total: { type: integer }
+    TvPairingStart:
+      type: object
+      properties:
+        orientation: { type: string, enum: [horizontal, vertical] }
+        device_name: { type: [string, 'null'], maxLength: 120 }
+        device_model: { type: [string, 'null'], maxLength: 160 }
+        browser: { type: [string, 'null'], maxLength: 120 }
+    TvPairingStartResponse:
+      type: object
+      required: [pairing_id, code, polling_secret, expires_at, pairing_url]
+      properties:
+        pairing_id: { type: string, format: uuid }
+        code: { type: string, minLength: 6, maxLength: 6 }
+        polling_secret: { type: string, minLength: 32, description: Segredo exibido somente ao player e não persistido em texto puro }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        expires_at: { type: string, format: date-time }
+        pairing_url: { type: string, format: uri }
+    TvPairingStatus:
+      type: object
+      required: [status, code]
+      properties:
+        status: { type: string, enum: [pending, approved, declined, cancelled, expired] }
+        code: { type: string }
+        expires_at: { type: [string, 'null'], format: date-time }
+        device_id: { type: [integer, 'null'] }
+        tv_device_id: { type: [integer, 'null'] }
+        device_token: { type: [string, 'null'], description: Retornado somente uma vez antes do claim e nunca para o painel }
+    TvPairingApproval:
+      type: object
+      required: [code, client_id, point_id]
+      properties:
+        code: { type: string, minLength: 6, maxLength: 6 }
+        client_id: { type: integer, minimum: 1 }
+        point_id: { type: integer, minimum: 1 }
+        tv_device_id: { type: [integer, 'null'], minimum: 1 }
+        name: { type: [string, 'null'], maxLength: 120 }
+    TvPairingPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/TvPairingStatus' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    TvCommandWrite:
+      type: object
+      required: [command_type]
+      properties:
+        command_type: { type: string, enum: [play, pause, sync] }
+        idempotency_key: { type: [string, 'null'], maxLength: 120 }
+        payload: { type: [object, 'null'], additionalProperties: true }
+        expires_at: { type: [string, 'null'], format: date-time }
+    TvCommand:
+      type: object
+      required: [id, command, status]
+      properties:
+        id: { type: integer }
+        command_id: { type: string, format: uuid }
+        command_type: { type: string, enum: [play, pause, sync] }
+        status: { type: string, enum: [queued, delivered, acknowledged, failed, expired] }
+        payload: { type: [object, 'null'], additionalProperties: true }
+        requested_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        delivered_at: { type: [string, 'null'], format: date-time }
+        acknowledged_at: { type: [string, 'null'], format: date-time }
+    TvSession:
+      type: object
+      required: [session_id, started_at]
+      properties:
+        session_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time }
+    TvMonitor:
+      type: object
+      properties:
+        device: { type: object, additionalProperties: true }
+        sessions: { type: array, items: { type: object, additionalProperties: true } }
+        commands: { type: array, items: { $ref: '#/components/schemas/TvCommand' } }
+        events: { type: array, items: { type: object, additionalProperties: true } }
+    TvMonitoringPage:
+      type: object
+      properties:
+        data: { type: array, items: { type: object, additionalProperties: true } }
+        summary: { type: object, additionalProperties: true }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    PlayerManifest:
+      allOf:
+        - $ref: '#/components/schemas/ContentManifest'
+        - type: object
+          required: [device_id, mode, poll_after_seconds]
+          properties:
+            device_id: { type: integer }
+            mode: { type: string, enum: [content, institutional, neutral] }
+            compatibility: { type: object, additionalProperties: true }
+            poll_after_seconds: { type: integer, minimum: 15 }
     ContentManifest:
       type: object
       required: [revision, server_time, orientation, authorization_until, items, fallback, operational]

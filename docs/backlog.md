@@ -75,17 +75,17 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-TV-01 | P0 | FUN-01, CLI-03, FIN-02 | RN-C04, RN-T01 | Completar cadastro TV e orientação operacional | TV única por cliente, cota no servidor, orientação, status, URL curta; navegação por controle. | Pendente |
-| BL-TV-02 | P0 | TV-01 | RN-T01, T02 | Sessão e tela de pareamento | Código legível/QR, 1 h, uso único, rate limit, segredo de polling; sem credencial humana. | Pendente |
-| BL-TV-03 | P0 | TV-02, FUN-06 | RN-T03, T04 | Alerta e autorização remota | Confere código, escolhe ponto/cliente, cota; aprovação concorrente único vencedor, cancelar/recusar. | Pendente |
-| BL-TV-04 | P0 | TV-03 | RN-T04, T14 | Token isolado e revogação | Só TV própria, não painel/outro cliente; substituir/reparear, revogar e rotacionar sem vazamento. | Pendente |
-| BL-TV-05 | P0 | TV-04, PUB-07 | RN-T05, T07, RN-P09 | Reprodução de playlist | Manifesto/versionamento, imagens/vídeos, auto loop, expiração, ordem e fallback; falhas não param ciclo. | Pendente |
-| BL-TV-06 | P0 | TV-05 | RN-T06, T14 | Cache e reconexão | Preload limitado, janela offline aprovada, expiração, reconciliação e limpeza revogada. | Pendente |
-| BL-TV-07 | P0 | TV-04/05 | RN-T08, T10 | Heartbeat e estado | 60s, offline 180s, nunca conectada/atrasada, estado separado; sem linha por heartbeat. | Pendente |
-| BL-TV-08 | P0 | TV-07 | RN-T10, T13 | Monitoramento de TVs | Filtros e drilldown cliente/unidade/ponto, último contato/conteúdo, contratado vs cadastradas/online. | Pendente |
-| BL-TV-09 | P1 | TV-05/07 | RN-T11, RN-P12 | Comandos remotos | Play/pausa/sync, autorização, versão e ACK ou pendência; suspensão não contornada. | Pendente |
-| BL-TV-10 | P0 | TV-05/07 | RN-T12, RN-B08 | Telemetria e sessões | Dedupe eventos, envio em lote limitado e offline, início/conclusão/falha distinguíveis, sem segredo. | Pendente |
-| BL-TV-11 | P0 | TV-05/06 | RN-T09 | Compatibilidade de player | Testes codec, controle, áudio/autoplay, orientação, fullscreen, reinício e falha de rede em simulador/aparelhos. | Pendente |
+| BL-TV-01 | P0 | FUN-01, CLI-03, FIN-02 | RN-C04, RN-T01 | Completar cadastro TV e orientação operacional | TV única por cliente, cota no servidor, orientação, status, URL curta; navegação por controle. | Em revisão — aprovação cria/associa TV, aplica ponto/orientação, valida cota e expõe monitoramento/player URL; homologação física pendente |
+| BL-TV-02 | P0 | TV-01 | RN-T01, T02 | Sessão e tela de pareamento | Código legível/QR, 1 h, uso único, rate limit, segredo de polling; sem credencial humana. | Em revisão — player inicia código de 6 caracteres, polling com segredo separado, expiração configurável em 60 min e rate limit; QR visual ainda é melhoria futura |
+| BL-TV-03 | P0 | TV-02, FUN-06 | RN-T03, T04 | Alerta e autorização remota | Confere código, escolhe ponto/cliente, cota; aprovação concorrente único vencedor, cancelar/recusar. | Em revisão — painel lista pendências, aprova/recusa/cancela, confere código, valida cliente/ponto/cota e usa transação com lock |
+| BL-TV-04 | P0 | TV-03 | RN-T04, T14 | Token isolado e revogação | Só TV própria, não painel/outro cliente; substituir/reparear, revogar e rotacionar sem vazamento. | Em revisão — credencial opaca separada da sessão humana, hash no servidor, rotação ao aprovar novamente, revogação e limpeza de estado |
+| BL-TV-05 | P0 | TV-04, PUB-07 | RN-T05, T07, RN-P09 | Reprodução de playlist | Manifesto/versionamento, imagens/vídeos, auto loop, expiração, ordem e fallback; falhas não param ciclo. | Em revisão — manifesto próprio por TV, URLs assinadas, imagem/vídeo/áudio em loop, orientação, fallback institucional e eventos de falha |
+| BL-TV-06 | P0 | TV-05 | RN-T06, T14 | Cache e reconexão | Preload limitado, janela offline aprovada, expiração, reconciliação e limpeza revogada. | Em revisão — preload em Cache Storage com orçamento técnico de 32 MB e revalidação; autorização offline efetiva permanece 0 até decisão DEC-028 |
+| BL-TV-07 | P0 | TV-04/05 | RN-T08, T10 | Heartbeat e estado | 60s, offline 180s, nunca conectada/atrasada, estado separado; sem linha por heartbeat. | Em revisão — heartbeat configurável, estado único por TV, online/atrasada/offline/nunca conectada derivados e sem criar linha por sinal |
+| BL-TV-08 | P0 | TV-07 | RN-T10, T13 | Monitoramento de TVs | Filtros e drilldown cliente/unidade/ponto, último contato/conteúdo, contratado vs cadastradas/online. | Em revisão — resumo e lista com filtros, drilldown, último contato/conteúdo e contratado/cadastrado/online/offline; BI histórico fica na ME-05 |
+| BL-TV-09 | P1 | TV-05/07 | RN-T11, RN-P12 | Comandos remotos | Play/pausa/sync, autorização, versão e ACK ou pendência; suspensão não contornada. | Em revisão — play/pausa/sync com idempotência, expiração, entrega, tentativa e ACK/erro; não libera conteúdo bloqueado |
+| BL-TV-10 | P0 | TV-05/07 | RN-T12, RN-B08 | Telemetria e sessões | Dedupe eventos, envio em lote limitado e offline, início/conclusão/falha distinguíveis, sem segredo. | Em revisão — sessões, eventos started/completed/failed, lote máximo 50 e dedupe por TV/event_id; retenção/agregação ficam na ME-05 |
+| BL-TV-11 | P0 | TV-05/06 | RN-T09 | Compatibilidade de player | Testes codec, controle, áudio/autoplay, orientação, fullscreen, reinício e falha de rede em simulador/aparelhos. | Em revisão — player TypeScript responsivo, orientação H/V, autoplay com degradação e recuperação de token/rede; matriz de aparelhos reais permanece gate QA-06 |
 
 ## ME-05 — BI, auditoria e operação (6 itens)
 
@@ -112,5 +112,5 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 | BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Pendente |
 
 ## Total
-67 itens, incluindo 8 de homologação. Nenhum item está verificado na main enquanto os PRs encadeados permanecem abertos. FUN-01–FUN-11 e CLI-01–05/FIN-01–09 estão em revisão, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. MID/PUB/TV/BI/QA continuam pendentes.
+67 itens, incluindo 8 de homologação. Nenhum item está verificado na main enquanto os PRs encadeados permanecem abertos. FUN-01–FUN-11, CLI-01–05, FIN-01–09, MID-01–10, PUB-01–07 e TV-01–11 estão em revisão, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. BI/QA continuam pendentes.
 

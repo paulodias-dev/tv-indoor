@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccount;
 use App\Http\Middleware\RequestId;
+use App\Http\Middleware\EnsureTvCredential;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(RequestId::class);
         $middleware->statefulApi();
-        $middleware->alias(['account.active' => EnsureAccount::class]);
+        $middleware->alias(['account.active' => EnsureAccount::class, 'tv.credential' => EnsureTvCredential::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson());

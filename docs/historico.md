@@ -39,3 +39,14 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 - Regras afetadas: RN-M01–M15, RN-P01–P14, RN-S01–S04; nenhuma decisão comercial de preço, cota contratual real ou política de cache offline foi inventada. Os defaults de mídia são técnicos e continuam editáveis/gateados.
 - Percentual: 0/59 itens Verificados (0,00%) e 0/8 gates de homologação (0,00%) oficialmente, pois a cadeia ainda aguarda merge e MySQL/gates externos. Em revisão nesta macro: MID-01–10 e PUB-01–07.
 
+## Evidência ME-04 — player, pareamento e monitoramento em revisão
+
+- Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, na cadeia `feat/me03-midias-publicidade`; branch `feat/me04-tv-player`; PR [#6](https://github.com/paulodias-dev/tv-indoor/pull/6) aberto sem draft, head `ea458781b396b8a29ce6de56c508b9cf990cd3a4`, base `feat/me03-midias-publicidade`. O PR da ME-03 continua aberto; não rebasear para `main` nem fazer merge automático.
+- API: migration de runtime (`tv_pairings`, `tv_credentials`, `tv_states`, `tv_sessions`, `tv_commands`, `tv_play_events`); credencial opaca com hash/rotação/revogação; pareamento público com segredo de polling; aprovação remota atômica; middleware de credencial do player; manifesto próprio com URL assinada; heartbeat, sessões, comandos/ACK, eventos de playback deduplicados e monitoramento com resumo/drilldown.
+- Admin: `TvMonitoring.tsx` conectado ao shell, pendências de pareamento, aprovação por código/cliente/ponto, status online/atrasada/offline/nunca conectada, contratado versus cadastrado/online, comandos play/pausa/sync e revogação.
+- TV: player real em `tv/src/main.tsx`, pareamento/código, claim de credencial, sessão, manifesto, loop de imagem/vídeo/áudio, preload Cache Storage limitado, heartbeat, comandos, telemetria e recuperação de credencial/rede. A tela institucional/neutra não revela inadimplência.
+- Regras preservadas: painel continua stateful sem JWT; TV não recebe senha humana; autorização offline efetiva permanece `0` enquanto DEC-028 não for decidida; cache não libera conteúdo ilimitado.
+- Testes executados: Admin `npm test` 5/5 e `npm run build`; TV `npm ci`, `npm test` 2/2 e `npm run build`; `git diff --check`; OpenAPI validado com PyYAML após a atualização. API/PHP/Pint/route:list não foram executados neste executor porque `php` e `composer` não estão disponíveis no PATH.
+- Não verificado: MySQL real, S3/IAM, filas, FFmpeg/FFprobe, ZipArchive, browser E2E, Mercado Pago, carga, autoplay/codecs/fullscreen e Smart TVs físicas. O teste `api/tests/Feature/TvRuntimeTest.php` foi adicionado para a suíte, mas aguarda executor PHP.
+- Percentual oficial permanece 0/59 código verificado (0,00%) e 0/8 homologação (0,00%) até merge e DoD. TV-01–11 entram em revisão nesta macro; a próxima macro funcional é ME-05 — BI, alertas, drilldowns, auditoria, retenção e parâmetros.
+

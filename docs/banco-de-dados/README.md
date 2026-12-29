@@ -68,3 +68,16 @@ A migration `2026_12_28_130000_create_media_advertising_tables.php` cria as tabe
 
 As FKs e validações de serviço impedem a associação de mídia, unidade, ponto ou TV de outro cliente. A exclusão mantém o tombstone lógico e os metadados de auditoria, só reduzindo os objetos ativos depois da remoção confirmada. O ledger, a concorrência de cota, S3 versionado e constraints MySQL ainda precisam de homologação real antes de marcar MID/PUB como Verificado.
 
+## Schema efetivo da ME-04 — runtime de TV
+
+A migration `2026_12_28_140000_create_tv_runtime_tables.php` cria `tv_pairings`, `tv_credentials`, `tv_states`, `tv_sessions`, `tv_commands` e `tv_play_events`.
+
+- `tv_pairings` guarda o identificador público, código exibível/hash, segredo de polling hash, validade, status, cliente/ponto escolhidos, contadores de polling e timestamps de aprovação/recusa/cancelamento/claim. A credencial entregue fica cifrada temporariamente para permitir o polling único e é apagada após claim; o código público não é tratado como segredo.
+- `tv_credentials` mantém prefixo/hash da credencial opaca, versão, emissão, último uso e revogação. O texto puro não é persistido. Um dispositivo pode ter uma credencial vigente; reparo/aprovação gera rotação e invalida a anterior.
+- `tv_states` é a linha operacional única por TV: conectividade, autorização, modo de conteúdo, playback, último heartbeat/manifesto/evento, peça atual, revisão, erro e metadados técnicos. Heartbeat não gera uma nova linha.
+- `tv_sessions` separa conexões de player abertas/encerradas e preserva primeiro/último contato; `tv_commands` suporta play/pausa/sync, idempotency key, validade, entrega, tentativa e ACK/erro; `tv_play_events` guarda eventos resumidos com unicidade por dispositivo/event_id.
+
+Invariantes efetivas: pairing público é UUID opaco; segredo de polling e token de TV não são retornados ao painel nem ao log; a aprovação verifica cliente, ponto, orientação, entitlement e escopo; a API de runtime só resolve a TV pela credencial; comandos e eventos revalidam o cliente da TV; revogação desabilita o dispositivo e marca o estado; índices de `tv_states.last_heartbeat_at`, `tv_pairings.status/expires_at`, `tv_commands.status/expires_at` e `tv_play_events.device_id/event_id` apoiam monitoramento e dedupe.
+
+O monitoramento deriva `online` pelo intervalo configurado, `delayed` entre o limite de comunicação e o offline, `offline` após o limite e `never_connected` sem heartbeat. O estado financeiro/operacional da assinatura não é colapsado com conectividade. A retenção detalhada, agregação diária e política de autorização offline ainda pertencem à ME-05/ME-06; a janela efetiva offline permanece zero enquanto DEC-028 não for aprovada.
+

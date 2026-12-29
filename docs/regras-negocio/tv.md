@@ -28,3 +28,11 @@
 2. Três minutos sem heartbeat: offline no monitoramento, com último contato preservado. Retorno atualiza uma linha de estado.
 3. Anúncio único de 60 segundos repete até expirar; um anúncio de hortifrúti não vaza para açougue.
 4. Suspensão online troca para institucional; regularização confirmada restaura peças válidas; TV não conectada segue limite de autorização offline quando definido.
+
+## Implementação da ME-04 em revisão
+
+As regras acima foram materializadas no fluxo vertical de API, painel e player. O pareamento usa código público de seis caracteres e segredo de polling separado, expira inicialmente em 60 minutos e só entrega uma credencial opaca após aprovação remota. A aprovação valida cliente, ponto, orientação, escopo e cota dentro de transação; recusa, cancelamento, expiração e revogação são estados distintos e auditáveis.
+
+O player não recebe sessão humana. Após o claim, consulta manifesto próprio com credencial de dispositivo, usa URLs de mídia assinadas e revalida a autorização do asset. O loop aceita imagem, vídeo e áudio, registra início/conclusão/falha e usa fallback institucional ou tela neutra sem informar inadimplência. O cache local possui limite técnico, mas não cria autorização offline: o padrão efetivo continua bloqueado até decisão específica da DEC-028.
+
+Heartbeat, conectividade, autorização, reprodução e cobrança permanecem dimensões independentes. O monitoramento calcula online/atrasada/offline/nunca conectada a partir do último sinal; a API não grava uma linha por heartbeat. A execução local foi coberta por testes/builds do player, mas codecs, autoplay, fullscreen, falhas de rede e rotação em Smart TVs reais continuam pendentes para QA-03/QA-06.

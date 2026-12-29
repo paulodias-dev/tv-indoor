@@ -190,8 +190,12 @@ final class MediaService
         return $result;
     }
 
-    public function downloadUrl(MediaAsset $asset): string
+    public function downloadUrl(MediaAsset $asset, ?int $tvDeviceId = null): string
     {
+        if ($tvDeviceId !== null) {
+            return URL::temporarySignedRoute('player.media.download', now()->addMinutes((int) config('indoor.advertising.manifest_url_minutes', 10)), ['id' => $asset->id, 'device_id' => $tvDeviceId]);
+        }
+
         return URL::temporarySignedRoute('media.download', now()->addMinutes(10), ['id' => $asset->id]);
     }
 
