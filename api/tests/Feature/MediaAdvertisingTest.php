@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\MediaAsset;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -98,6 +99,21 @@ final class MediaAdvertisingTest extends TestCase
         $confirmed = $this->postJson('/api/v1/media-exports/'.$export['id'].'/confirm-backup')->assertOk()->json();
         $this->assertIsString($confirmed['confirmed_at']);
         $this->get($export['download_url'])->assertOk()->assertHeader('Content-Type', 'application/zip');
+    }
+
+    public function test_media_extension_is_derived_from_server_mime_not_client_filename(): void
+    {
+        $this->enter($this->admin);
+        $media = $this->post('/api/v1/media', [
+            'client_id' => $this->a->id,
+            'title' => 'Arquivo com nome não confiável',
+            'file' => UploadedFile::fake()->image('payload.php', 320, 240),
+        ])->assertCreated()->json();
+
+        $asset = MediaAsset::findOrFail($media['id']);
+        $this->assertSame('png', $asset->extension);
+        $this->assertStringEndsWith('/original.png', $asset->storage_key);
+        $this->assertStringNotContainsString('.php', $asset->storage_key);
     }
 
     private function upload(?int $clientId, string $title, UploadedFile $file): array

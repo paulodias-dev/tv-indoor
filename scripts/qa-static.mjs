@@ -37,7 +37,7 @@ function requiredFiles() {
   const paths = [
     'AGENTS.md', 'docs/README.md', 'docs/roadmap.md', 'docs/backlog.md', 'docs/qualidade/README.md', 'docs/qa/README.md',
     'docs/api/openapi.yaml', 'api/composer.json', 'api/composer.lock', 'admin/package-lock.json', 'tv/package-lock.json',
-    'api/routes/api.php', 'api/tests/Feature/SecurityBoundaryTest.php', 'scripts/qa-static.mjs',
+    'api/routes/api.php', 'api/tests/Feature/SecurityBoundaryTest.php', 'api/app/Http/Middleware/SecurityHeaders.php', 'api/config/security.php', 'scripts/qa-static.mjs',
   ];
   const missing = paths.filter(path => !existsSync(file(path)));
   add('QA-STATIC-01', missing.length ? 'FAIL' : 'PASS', missing.length ? `Arquivos ausentes: ${missing.join(', ')}` : `${paths.length} arquivos obrigatórios encontrados.`);
@@ -55,6 +55,7 @@ function envAndSecrets() {
   const textExtensions = new Set(['.php', '.ts', '.tsx', '.js', '.mjs', '.json', '.yaml', '.yml', '.md', '.css', '.xml']);
   const suspicious = [];
   for (const path of tracked.filter(path => textExtensions.has(extname(path)))) {
+    if (path === 'scripts/qa-static.mjs') continue;
     if (path.endsWith('composer.lock') || path.endsWith('package-lock.json') || path.endsWith('phpunit.xml')) continue;
     const content = read(path);
     if (/-----BEGIN (?:RSA|EC|OPENSSH|PRIVATE) KEY-----/.test(content) || /(?:ghp_|github_pat_|sk_live_|AKIA[0-9A-Z]{16})/.test(content)) {
@@ -84,6 +85,24 @@ function authBoundaries() {
 
   const tvDevice = read('tv/src/device.ts');
   add('QA-STATIC-07', tvDevice.includes("credentials: 'omit'") && tvDevice.includes("Authorization") ? 'PASS' : 'FAIL', 'Player deve usar credencial própria, sem transportar sessão humana.');
+
+  const bootstrap = read('api/bootstrap/app.php');
+  const securityHeaders = read('api/app/Http/Middleware/SecurityHeaders.php');
+  const cors = read('api/config/cors.php');
+  const headersOk = bootstrap.includes('SecurityHeaders::class')
+    && securityHeaders.includes("X-Content-Type-Options")
+    && securityHeaders.includes("Strict-Transport-Security")
+    && securityHeaders.includes("Content-Security-Policy")
+    && cors.includes("'allowed_origins' => []")
+    && cors.includes("'supports_credentials' => true");
+  add('QA-STATIC-14', headersOk ? 'PASS' : 'FAIL', headersOk ? 'Headers de segurança estão registrados; HSTS só depende de HTTPS e CORS não usa wildcard com cookies.' : 'Revisar headers globais, HSTS condicional e CORS restrito.');
+
+  const mediaService = read('api/app/Services/MediaService.php');
+  const uploadHardening = mediaService.includes('getMimeType()')
+    && !mediaService.includes('getClientMimeType()')
+    && mediaService.includes('MIME_EXTENSIONS')
+    && mediaService.includes('is_int($bytes) && $bytes > 0');
+  add('QA-STATIC-15', uploadHardening ? 'PASS' : 'FAIL', uploadHardening ? 'Upload usa MIME detectado no servidor, arquivo não vazio e extensão canônica por MIME.' : 'Upload ainda aceita MIME/extensão controlados pelo cliente ou arquivo vazio.');
 }
 
 function contractAndDocs() {
@@ -118,7 +137,7 @@ function yamlValidation() {
 
 function frontendChecks() {
   if (!runFrontend) {
-    add('QA-STATIC-14', 'BLOCKED', 'Testes/builds de frontend não foram solicitados; use --run-frontend.', false);
+    add('QA-STATIC-16', 'BLOCKED', 'Testes/builds de frontend não foram solicitados; use --run-frontend.', false);
     return;
   }
   for (const app of ['admin', 'tv']) {

@@ -6,7 +6,7 @@ Este documento separa o que pode ser verificado no repositório do que depende d
 
 | Gate | Escopo | Evidência exigida | Estado inicial desta entrega |
 |---|---|---|---|
-| QA-01 | Segurança e isolamento ponta a ponta | testes negativos, IDOR, escalada, sessão/CSRF, URLs, upload, rate limit, revisão de segredos e API | Em revisão: testes de fronteira e verificador estático adicionados; runtime completo bloqueado sem PHP/MySQL |
+| QA-01 | Segurança e isolamento ponta a ponta | testes negativos, IDOR, escalada, sessão/CSRF, URLs, upload, rate limit, revisão de segredos e API | Em revisão: fronteiras, headers, MIME de upload e verificador adicionados; runtime completo bloqueado sem PHP/MySQL |
 | QA-02 | Jornada comercial E2E | cliente → plano → fatura → Mercado Pago sandbox → tolerância → pagamento → retomada | Bloqueado: credencial sandbox e executor PHP/MySQL não disponíveis |
 | QA-03 | Jornada TV E2E | dois clientes, H/V, segmentação, pareamento, loop, pausa, fallback, reconexão/cache | Bloqueado: navegador/aparelhos e ambiente API não disponíveis |
 | QA-04 | Storage, backup e retenção | AWS autorizado, checksum, exclusão/reconciliação, holds e retenção | Bloqueado: S3/IAM/worker/ZipArchive não disponíveis |
@@ -30,6 +30,14 @@ node scripts/qa-static.mjs --run-frontend --strict --json > /tmp/tv-indoor-qa-st
 ```
 
 O arquivo de relatório deve ser armazenado fora do Git se contiver dados de ambiente. Não colocar tokens, URLs assinadas, payloads reais ou dados pessoais no relatório.
+
+## Hardening codificado nesta continuação da ME-06
+
+- respostas da API recebem headers de proteção; HSTS só é emitido quando a requisição é HTTPS;
+- CORS continua sem wildcard com cookies stateful;
+- mídia usa MIME detectado no servidor, rejeita arquivo vazio e grava extensão canônica, sem usar a extensão ou o MIME declarado pelo cliente;
+- o rate limit de download do player combina IP e identificador do dispositivo, evitando que uma chave vazia se torne um limite global acidental;
+- `SecurityBoundaryTest.php` valida os headers em HTTP e mantém explícita a ausência de HSTS fora de HTTPS.
 
 ## Executor API e banco
 

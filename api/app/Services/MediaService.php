@@ -23,6 +23,20 @@ use Symfony\Component\Process\Process;
 
 final class MediaService
 {
+    private const MIME_TYPES = [
+        'image/jpeg' => 'image', 'image/png' => 'image', 'image/webp' => 'image',
+        'video/mp4' => 'video', 'video/webm' => 'video',
+        'audio/mpeg' => 'audio', 'audio/mp4' => 'audio', 'audio/wav' => 'audio',
+        'audio/x-wav' => 'audio', 'audio/ogg' => 'audio', 'audio/webm' => 'audio',
+    ];
+
+    private const MIME_EXTENSIONS = [
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
+        'video/mp4' => 'mp4', 'video/webm' => 'webm',
+        'audio/mpeg' => 'mp3', 'audio/mp4' => 'm4a', 'audio/wav' => 'wav',
+        'audio/x-wav' => 'wav', 'audio/ogg' => 'ogg', 'audio/webm' => 'weba',
+    ];
+
     public function __construct(private Access $access, private Entitlement $entitlement) {}
 
     public function visible(User $actor): Builder
@@ -53,15 +67,16 @@ final class MediaService
     public function upload(User $actor, ?int $clientId, string $title, UploadedFile $file): MediaAsset
     {
         $clientId = $this->normalizeScope($actor, $clientId);
-        $mime = strtolower((string) ($file->getMimeType() ?: $file->getClientMimeType()));
+        $mime = strtolower((string) $file->getMimeType());
         $type = $this->typeFor($mime);
         abort_unless($type !== null, 422, 'Formato de mídia não permitido.');
 
-        $bytes = (int) ($file->getSize() ?: filesize($file->getRealPath()));
+        $bytes = $file->getSize();
+        abort_unless(is_int($bytes) && $bytes > 0, 422, 'Arquivo vazio ou tamanho indisponível.');
         $limit = $this->limitBytes($type);
         abort_if($bytes > $limit, 422, 'A mídia excede o limite configurado para este tipo.');
 
-        $extension = Str::lower($file->getClientOriginalExtension() ?: ($type === 'image' ? 'jpg' : ($type === 'video' ? 'mp4' : 'mp3')));
+        $extension = self::MIME_EXTENSIONS[$mime];
         $diskName = (string) config('indoor.media.disk', 'local');
         $disk = Storage::disk($diskName);
         $folder = 'media/'.($clientId ? 'clients/'.$clientId : 'matrix').'/'.Str::uuid();
@@ -345,7 +360,7 @@ final class MediaService
 
     private function typeFor(string $mime): ?string
     {
-        return str_starts_with($mime, 'image/') ? 'image' : (str_starts_with($mime, 'video/') ? 'video' : (str_starts_with($mime, 'audio/') ? 'audio' : null));
+        return self::MIME_TYPES[$mime] ?? null;
     }
 
     private function limitBytes(string $type): int
