@@ -57,11 +57,21 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - Qualidade de segurança: código público e segredo de polling são distintos; token de dispositivo é opaco/hash/revogável; painel mantém sessão stateful sem JWT; mídia do player revalida dispositivo e manifesto; eventos possuem dedupe; heartbeat atualiza estado sem log por requisição.
 - Não verificado: MySQL real/concorrência, S3/IAM, filas/workers, FFmpeg/FFprobe, ZipArchive, Mercado Pago, SMTP, browser E2E, carga, codecs/autoplay/fullscreen, cache em navegador de Smart TV e aparelhos físicos. A autorização offline efetiva permanece 0 conforme DEC-028.
 
-## Evidência ME-05 em revisão
+## Evidência ME-05 incorporada na cadeia
 
 - Admin: npm test aprovou 7/7 testes e npm run build passou com TypeScript/Vite. A nova suíte cobre formatadores do dashboard; a interface possui cards clicáveis, filtros de período, gráficos leves, drilldown, central de alertas e estados de erro/vazio/carregamento.
 - API: foi adicionada a suíte BiOperationTest.php para escopo matriz/cliente, idempotência de alertas, leitura/resolução auditada e agregação diária repetível. PHP/Pint/PHPUnit/route:list não puderam ser executados neste executor porque o binário php não está disponível no PATH.
 - Contrato: OpenAPI 1.0.0-me05 foi ampliado para dashboard, alertas, retenção e holds; validação YAML executada com PyYAML, totalizando 101 rotas e 50 schemas.
 - Retenção: parâmetros seedados são 24 meses de auditoria, 30 dias de sessão TV, 90 dias de playback detalhado e 12 meses de agregados. A rotina possui dry-run, aplicação agendada, holds e histórico; política financeira genérica não foi aplicada.
 - Não verificado: MySQL 8.x, concorrência de limpeza/agregação, S3/filas, browser E2E, exportação BI, carga, integração Mercado Pago, Smart TVs e revisão jurídica da retenção. A evolução oficial permanece 0/59 código e 0/8 homologação até merge/revalidação/DoD.
+
+## Evidência ME-06 em execução
+
+- PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft sobre `feat/me05-bi-operacao`; não fazer merge automático antes da revisão e dos gates externos.
+- Segurança/hardening: `PaymentReconciliation` agora exige valor e moeda presentes e compatíveis antes de marcar a fatura como paga; payload incompleto/divergente recebe `amount_mismatch`. `SubscriptionService` bloqueia a criação concorrente de assinaturas em andamento por lock da linha do cliente.
+- API: adicionados `SecurityBoundaryTest.php` e caso de webhook sem dados financeiros completos em `CommercialTest.php`. Os testes não foram executados porque PHP, Composer e PHPUnit não estão disponíveis neste executor.
+- Automação: `node scripts/qa-static.mjs --run-frontend` executado com **17 PASS, 0 FAIL e 2 BLOCKED**; valida estrutura, lockfiles, segredos, fronteiras de autenticação, OpenAPI, backlog QA e hardening financeiro, além de executar Admin/TV. Os bloqueios foram PHP/Composer e cliente MySQL ausentes; o modo `--strict` transforma esses bloqueios em falha.
+- Contrato/documentação: criado `docs/qa/README.md` com matriz QA-01–QA-08, pré-requisitos, comandos, evidências, critérios de segurança, jornada comercial/TV, storage, custo, deploy, rollback e aceite.
+- Não verificado/bloqueado: MySQL e concorrência real, Mercado Pago sandbox, AWS/S3/IAM, FFmpeg/ZipArchive/filas, SMTP, browser E2E, carga, Smart TVs físicas, backup/restore, deploy/HTTPS e produção. A automação estática não substitui esses gates.
+- Percentual oficial: 0/59 código verificado e 0/8 homologação verificada. QA-01 entra em revisão técnica; QA-02–QA-08 permanecem bloqueados até o ambiente e as autorizações existirem.
 

@@ -12,7 +12,7 @@
 Data; ME/BL; base SHA, branch, commit/PR e merge (quando confirmado); arquivos e mudanças; RN/DEC afetados; critérios e testes com comandos/resultado/ambiente; pendências, impacto e gate; percentual calculado; próximo passo. Evidência de teste deve indicar se execução real, mock, sandbox ou dispositivo físico. Não apagar registros anteriores.
 
 ## Ponto de retomada
-Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real, identidade, controles comerciais e gateway. Não considerar documentação ou SQLite como homologação. O escopo aprovado do PR #1 não foi substituído; foi detalhado com IDs.
+Continuar a ME-06 a partir da branch `feat/me06-qa-certificacao` e do PR que será aberto sobre `feat/me05-bi-operacao`. Executar os gates externos na ordem possível — primeiro PHP/Composer/MySQL e controles negativos, depois Mercado Pago sandbox, S3/IAM, workers, SMTP, browser E2E, carga, Smart TVs, backup/restore e deploy — sem transformar a automação Node ou SQLite em homologação. Não inventar preços, limites, política offline, infraestrutura ou autorização de produção; registrar cada evidência no backlog, roadmap e histórico.
 
 ## Evidência desta revisão
 - BL-FUN-01 parcialmente implementado: admin/ e tv/ têm package.json, package-lock.json, configuração Vite/TypeScript, interface inicial explícita e testes unitários. O admin usa Tailwind e só diagnóstico de health; o player distingue orientação da viewport, sem pareamento real.
@@ -50,9 +50,9 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 - Não verificado: MySQL real, S3/IAM, filas, FFmpeg/FFprobe, ZipArchive, browser E2E, Mercado Pago, carga, autoplay/codecs/fullscreen e Smart TVs físicas. O teste `api/tests/Feature/TvRuntimeTest.php` foi adicionado para a suíte, mas aguarda executor PHP.
 - Percentual oficial permanece 0/59 código verificado (0,00%) e 0/8 homologação (0,00%) até merge e DoD. TV-01–11 entram em revisão nesta macro; a próxima macro funcional é ME-05 — BI, alertas, drilldowns, auditoria, retenção e parâmetros.
 
-## Evidência ME-05 — BI operacional, alertas e retenção em revisão
+## Evidência ME-05 — BI operacional, alertas e retenção incorporada na cadeia
 
-- Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`; branch `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`; commit principal de implementação `9505e04f557d2b9a4627aeffa14ca72d35cfdf86` e commit documental subsequente `1c11369ac782aed382b1ffda28041675c832d8b7`.
+- Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`; branch `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) incorporado sem draft, base `feat/me04-tv-player`, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; head da entrega `ce7404e7d97f4ab1bd831749d4966f93df19936`.
 - API: migration para alertas BI, agregados diários de playback, execuções de retenção e holds; serviços de dashboard/drilldowns, alertas deduplicados, agregação idempotente e retenção parametrizada; controllers, permissões, auditoria, comandos Artisan e scheduler; filtros de auditoria por evento, resultado, cliente e período.
 - Admin: dashboard operacional com indicadores, gráficos leves, tabelas de clientes, filtros, drilldowns sob demanda e central de alertas; painel de retenção em configurações com simulação, aplicação, histórico e holds; shell e estilos responsivos atualizados.
 - Contratos e docs: OpenAPI `1.0.0-me05`, 101 rotas e 50 schemas após parse YAML; regras de negócio BI, arquitetura, banco, backlog, roadmap, qualidade e este histórico atualizados.
@@ -60,4 +60,13 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 - Regras: alertas são deduplicados por fingerprint, consultas seguem escopo de cliente e permissões, resolução/leitura/agregação/retenção são auditadas, holds impedem limpeza elegível e dados financeiros ficam fora da retenção automática.
 - Não verificado: PHPUnit/Pint/route-list, MySQL real e concorrência, S3/filas, exportação BI, browser E2E, carga, Mercado Pago, Smart TVs e homologação de retenção em produção. Não promover teste local de Admin/OpenAPI a homologação.
 - Percentual oficial permanece 0/59 itens de código verificados (0,00%) e 0/8 gates de homologação (0,00%) enquanto a cadeia não passar pelo DoD completo. BL-BI-01–06 entram em revisão nesta entrega.
+
+## Evidência ME-06 — QA, segurança e ativação em execução
+
+- Base lógica: PR #7 incorporado na cadeia, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch `feat/me06-qa-certificacao` sobre o head `ce7404e7d97f4ab1bd831749d4966f93df19936`; PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft e sem merge automático, commit `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
+- Hardening API: reconciliação Mercado Pago não confirma pagamento sem valor/moeda válidos e iguais à fatura; tentativa incompleta/divergente permanece `amount_mismatch`. Criação de assinatura usa lock transacional da linha do cliente para reduzir duplicidade concorrente.
+- Segurança/testes: `SecurityBoundaryTest.php` cobre anonimato, fronteira matriz/cliente, proteção de configurações e separação da credencial de TV; `CommercialTest.php` cobre webhook aprovado sem dados financeiros completos. PHP/PHPUnit não puderam ser executados neste executor.
+- Automação e documentação: `scripts/qa-static.mjs` com modo JSON/strict/frontend; `docs/qa/README.md` com os oito gates, critérios, comandos e protocolo de evidência; README de scripts, API, Admin, arquitetura, financeiro, backlog, roadmap e qualidade atualizados.
+- Verificação local executável: `node --check scripts/qa-static.mjs` e `node scripts/qa-static.mjs --run-frontend --json` resultaram em 17 PASS, 0 FAIL e 2 BLOCKED; Admin/TV tiveram `npm test` e `npm run build` aprovados; OpenAPI parseado em 101 paths/50 schemas; `git diff --check` aprovado. Bloqueios: PHP/Composer e cliente MySQL ausentes, além de Mercado Pago sandbox, S3/IAM, filas/FFmpeg/ZipArchive, SMTP, browser E2E, carga, Smart TVs, backup/restore, HTTPS/deploy e produção.
+- Percentual oficial permanece 0/59 código verificado e 0/8 homologação verificada. QA-01 entra em revisão técnica; QA-02–QA-08 continuam bloqueados até o ambiente/autorização correspondentes.
 

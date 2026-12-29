@@ -9,8 +9,8 @@ Atualizado em 29/12/2026. Não reiniciar o projeto quando mudar a IA ou o progra
 | 02 | CLI e FIN: cadastro, unidades/pontos, inventário básico TV, branding, planos, assinaturas, cobrança e parâmetros | 14 | ME-01 | PR #4 incorporado na cadeia `feat/me01-identidade-acesso`; gates externos pendentes |
 | 03 | MID e PUB: mídia, processamento, custos, prévia, publicidade, fallback, armazenamento, backup e exclusão | 17 | ME-02 | PR #5 incorporado; FFmpeg/S3/MySQL e homologação externa pendentes |
 | 04 | TV: pareamento, token, player, cache, sinais, comandos, monitoramento, telemetria e compatibilidade | 11 | ME-03 | PR #6 incorporado; gates físicos/externos pendentes |
-| 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | Implementação em revisão; MySQL/DoD pendentes |
-| 06 | QA: homologação real de segurança, desempenho, gateway, storage, dispositivos e produção | 8 | ME-01–05 | Pendente |
+| 05 | BI: dashboard e alertas, relatórios, retenção, operação integrada e UX | 6 | ME-01–04 | PR #7 incorporado; MySQL/DoD pendentes |
+| 06 | QA: homologação real de segurança, desempenho, gateway, storage, dispositivos e produção | 8 | ME-01–05 | Em execução: PR #9 aberto, automação e hardening entregues; gates externos bloqueados |
 
 ## ME-00 — preservar contexto
 Entrega: escopo confirmado, decisões e pendências, especificação de regras, parâmetros, backlog rastreável, arquitetura e contratos planejados, DoR/DoD, runbook e histórico. PR #1 foi incorporado (SHA 0484b08ad1359cdc2b5f5f0e2b89c6b077947863), só documentação; detalhamento atual deverá ser revisado sem merge automático. Critério: nenhuma aprovação de negócio perdida; distinção entre decidido e a definir.
@@ -40,5 +40,5 @@ Testes E2E, segurança e carga, custos AWS, MP sandbox, MySQL real, e-mail/filas
 - Baseline efetivamente verificada após a incorporação das macros anteriores: 0/59 (0,00%) código e 0/8 homologação. A ME-05 coloca BI-01–BI-06 em revisão, mas nenhum item vira Verificado antes da revalidação e da validação MySQL exigida pelo DoD. Qualquer incremento precisa de SHA/PR, critérios e comandos no histórico.
 - Estado por item em backlog; nunca declarar macro concluída se um item obrigatório ou gate ainda não verificado. Se dependência externa bloqueia, documentar e manter pendência; não inventar porcentagem.
 ## Próximo passo
-Executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x, validar S3 privado, workers, ZIP/backup, exclusão, pareamento/player e os novos agregados/retenção. Após a revisão da ME-05, a próxima macro funcional é a ME-06: QA, segurança, carga, integrações reais, aparelhos e produção.
+Executar a suíte PHP em ambiente com PHP 8.3+/MySQL 8.x e completar QA-01–QA-08 conforme [runbook de QA](qa/README.md). A ME-06 não pode ser marcada como concluída sem credenciais/autorização para Mercado Pago sandbox, AWS/S3, workers, e-mail, deploy e Smart TVs físicas.
 

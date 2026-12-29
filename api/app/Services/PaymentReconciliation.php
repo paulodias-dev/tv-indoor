@@ -13,9 +13,12 @@ final class PaymentReconciliation
         return DB::transaction(function () use ($invoice, $payload, $environment, $externalId): Payment {
             $locked = Invoice::with('subscription')->lockForUpdate()->findOrFail($invoice->id);
             $status = (string) ($payload['status'] ?? 'pending');
-            $amountCents = isset($payload['transaction_amount']) ? (int) round(((float) $payload['transaction_amount']) * 100) : null;
-            $currency = data_get($payload, 'currency_id');
-            $matches = $amountCents === null || ($amountCents === $locked->amount_cents && ($currency === null || $currency === $locked->currency));
+            $amountCents = $this->amountCents($payload['transaction_amount'] ?? null);
+            $currency = filled(data_get($payload, 'currency_id')) ? strtoupper(trim((string) data_get($payload, 'currency_id'))) : null;
+            $matches = $amountCents !== null
+                && $currency !== null
+                && $amountCents === $locked->amount_cents
+                && $currency === strtoupper((string) $locked->currency);
             $paymentStatus = $matches ? $status : 'amount_mismatch';
             $payment = Payment::updateOrCreate(
                 ['provider' => 'mercadopago', 'environment' => $environment, 'external_id' => $externalId],
@@ -44,5 +47,28 @@ final class PaymentReconciliation
         }
 
         return $payload;
+    }
+
+    private function amountCents(mixed $value): ?int
+    {
+        if (is_float($value)) {
+            if (! is_finite($value)) {
+                return null;
+            }
+            $value = number_format($value, 2, '.', '');
+        } elseif (is_int($value)) {
+            $value = $value.'.00';
+        } elseif (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        if (! preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value)) {
+            return null;
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+
+        return ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
     }
 }
