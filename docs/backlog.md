@@ -24,25 +24,25 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-CLI-01 | P0 | FUN-06/11 | RN-C01, C06 | Cadastro rápido e atribuição | Campos aprovados, logo/endereço opcionais; operador livre/atribuído; filtros e validações. | Pendente |
-| BL-CLI-02 | P0 | CLI-01 | RN-C02 | Perfil de faturamento | CPF/CNPJ válido, endereço e e-mail financeiro; bloqueia ativação incompleta; separado de unidades. | Pendente |
-| BL-CLI-03 | P0 | CLI-01, FIN-02 (inventário TV) | RN-C03, C04, C10 | Unidades, setores, pontos e inventário básico de TVs | Várias unidades, integridade cliente-ponto-TV, cota quando assinatura ativa; não deletar com vínculos sem resolver; UX leve. Pareamento na ME-04. | Pendente |
-| BL-CLI-04 | P1 | CLI-01, FUN-04 | RN-C05 | Branding global/cliente | Nome, logo, cores, fundo, crop, compressão e prévia; cliente não altera matriz. | Pendente |
-| BL-CLI-05 | P0 | CLI-01, FUN-08 | RN-C07, C08, C09 | Ambiente e ciclo cadastral do cliente | Status distintos, equipe própria, desativação revoga acesso, preserva auditoria e finanças. | Pendente |
+| BL-CLI-01 | P0 | FUN-06/11 | RN-C01, C06 | Cadastro rápido e atribuição | Campos aprovados, logo/endereço opcionais; operador livre/atribuído; filtros e validações. | Em revisão — CRUD de clientes, busca/status, escopo/atribuição herdados da fundação e auditoria; MySQL/merge pendentes |
+| BL-CLI-02 | P0 | CLI-01 | RN-C02 | Perfil de faturamento | CPF/CNPJ válido, endereço e e-mail financeiro; bloqueia ativação incompleta; separado de unidades. | Em revisão — normalização/validação CPF-CNPJ, endereço separado e pré-condição de assinatura testados em SQLite |
+| BL-CLI-03 | P0 | CLI-01, FIN-02 (inventário TV) | RN-C03, C04, C10 | Unidades, setores, pontos e inventário básico de TVs | Várias unidades, integridade cliente-ponto-TV, cota quando assinatura ativa; não deletar com vínculos sem resolver; UX leve. Pareamento na ME-04. | Em revisão — unidades/pontos/TVs com orientação H/V, integridade cross-client, soft delete e quota ativa; pareamento permanece na ME-04 |
+| BL-CLI-04 | P1 | CLI-01, FUN-04 | RN-C05 | Branding global/cliente | Nome, logo, cores, fundo, crop, compressão e prévia; cliente não altera matriz. | Em revisão — branding matriz/cliente, upload privado, crop quadrado/16:9 e reprocessamento Intervention Image implementados; S3/preview E2E pendentes |
+| BL-CLI-05 | P0 | CLI-01, FUN-08 | RN-C07, C08, C09 | Ambiente e ciclo cadastral do cliente | Status distintos, equipe própria, desativação revoga acesso, preserva auditoria e finanças. | Em revisão — status cadastral separado da assinatura/conectividade, arquivamento lógico e preservação de auditoria; E2E/merge pendentes |
 
 ## ME-02 — Planos e financeiro (9 itens)
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-FIN-01 | P0 | CLI-02, FUN-06 | RN-F01, F02 | Planos versionados configuráveis | Criar/duplicar/editar/desativar, preço/cotas/recursos; editar não muda assinatura existente. | Pendente |
-| BL-FIN-02 | P0 | FIN-01 | RN-F02, F03, F04 | Assinaturas, snapshot e cotas | Ativar só com perfil completo; controle concorrente de cotas; migração explícita com política aprovada. | Pendente |
-| BL-FIN-03 | P0 | FIN-02 | RN-F04, F12 | Geração de faturas | Valor exato, vencimento, idempotência, histórico e filtros; ciclo definido antes de produzir cobrança real. | Pendente |
-| BL-FIN-04 | P0 | FUN-09 | RN-F05, RN-S02 | Parâmetros Mercado Pago | Sandbox/prod isolados; tokens cifrados, mascarados, teste conexão, sem segredo front/log. | Pendente |
-| BL-FIN-05 | P0 | FIN-03/04 | RN-F06, F11 | Checkout e Pix QR | Link/cartão/Pix do gateway; cliente vê/paga própria fatura mesmo suspenso, sem dados de cartão. | Pendente |
-| BL-FIN-06 | P0 | FIN-05 | RN-F07, F12, F14 | Webhook e reconciliação | Assinatura/consulta provedor, moeda/valor/ambiente; duplicados e fora de ordem sem dupla baixa; erro registrado. | Pendente |
-| BL-FIN-07 | P0 | FIN-03 | RN-F08, RN-S01 | Lembretes parametrizados | 5 dias antes, vencimento, aviso intermediário definido, suspensão; links QR quando disponível; fila idempotente. | Pendente |
-| BL-FIN-08 | P0 | FIN-06/07 | RN-F09, F10 | Tolerância e suspensão/liberação | 5 dias; painel e checkout continuam; entitlement muda no pagamento confirmado; não revoga outros bloqueios. | Pendente |
-| BL-FIN-09 | P1 | FIN-06/08 | RN-F11, F13, F14 | Financeiro matriz/cliente | Listas, filtros, detalhe de fatura, tentativa, vencidos/a vencer e permissões; sem liberar manualmente por retorno browser. | Pendente |
+| BL-FIN-01 | P0 | CLI-02, FUN-06 | RN-F01, F02 | Planos versionados configuráveis | Criar/duplicar/editar/desativar, preço/cotas/recursos; editar não muda assinatura existente. | Em revisão — CRUD/duplicação/status, versões imutáveis e valores em centavos; nenhum preço comercial seedado |
+| BL-FIN-02 | P0 | FIN-01 | RN-F02, F03, F04 | Assinaturas, snapshot e cotas | Ativar só com perfil completo; controle concorrente de cotas; migração explícita com política aprovada. | Em revisão — snapshot de plano, pré-condição de faturamento, entitlement de usuários/TVs e limites no servidor; migração de plano segue DEC-030 pendente |
+| BL-FIN-03 | P0 | FIN-02 | RN-F04, F12 | Geração de faturas | Valor exato, vencimento, idempotência, histórico e filtros; ciclo definido antes de produzir cobrança real. | Em revisão — primeira fatura idempotente, centavos/BRL, vencimento e histórico; política completa de múltiplas faturas ainda pendente |
+| BL-FIN-04 | P0 | FUN-09 | RN-F05, RN-S02 | Parâmetros Mercado Pago | Sandbox/prod isolados; tokens cifrados, mascarados, teste conexão, sem segredo front/log. | Em revisão — modo e credenciais sandbox/produção no banco cifradas, status sem valor e endpoint de teste; credencial real não configurada |
+| BL-FIN-05 | P0 | FIN-03/04 | RN-F06, F11 | Checkout e Pix QR | Link/cartão/Pix do gateway; cliente vê/paga própria fatura mesmo suspenso, sem dados de cartão. | Em revisão — adapters Checkout Pro/Pix, idempotency key e retorno de QR/copia-e-cola implementados; gateway real pendente |
+| BL-FIN-06 | P0 | FIN-05 | RN-F07, F12, F14 | Webhook e reconciliação | Assinatura/consulta provedor, moeda/valor/ambiente; duplicados e fora de ordem sem dupla baixa; erro registrado. | Em revisão — HMAC x-signature, consulta autoritativa, conferência valor/moeda/ambiente, evento idempotente e reconciliação testados com fake |
+| BL-FIN-07 | P0 | FIN-03 | RN-F08, RN-S01 | Lembretes parametrizados | 5 dias antes, vencimento, aviso intermediário definido, suspensão; links QR quando disponível; fila idempotente. | Em revisão — aviso 5 dias, vencimento e suspensão com notificações idempotentes; dia intermediário configurável e inicializado em 0 |
+| BL-FIN-08 | P0 | FIN-06/07 | RN-F09, F10 | Tolerância e suspensão/liberação | 5 dias; painel e checkout continuam; entitlement muda no pagamento confirmado; não revoga outros bloqueios. | Em revisão — grace de 5 dias, suspensão automática e reativação somente por pagamento aprovado; testes de datas/idempotência passaram em SQLite |
+| BL-FIN-09 | P1 | FIN-06/08 | RN-F11, F13, F14 | Financeiro matriz/cliente | Listas, filtros, detalhe de fatura, tentativa, vencidos/a vencer e permissões; sem liberar manualmente por retorno browser. | Em revisão — telas Admin para planos, assinaturas e faturas, permissões server-side e liberação exclusiva pelo webhook; E2E de cliente/gateway real pendente |
 
 ## ME-03 — Mídias e custos (10 itens)
 
@@ -112,5 +112,5 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 | BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Pendente |
 
 ## Total
-67 itens, incluindo 8 de homologação. Nenhum item está verificado na main no início deste PR. FUN-01–FUN-11 estão em revisão por este PR, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real. O restante do backlog continua pendente.
+67 itens, incluindo 8 de homologação. Nenhum item está verificado na main enquanto os PRs encadeados permanecem abertos. FUN-01–FUN-11 e CLI-01–05/FIN-01–09 estão em revisão, mas não contam no percentual até merge e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. MID/PUB/TV/BI/QA continuam pendentes.
 

@@ -6,12 +6,13 @@
 | ME-00 | 28/12/2026 | PR #1, merge SHA 0484b08ad1359cdc2b5f5f0e2b89c6b077947863 | Incorporado; 14 arquivos, conteúdo documental; zero código funcional/testes |
 | Detalhamento ME-00 e início ME-01 | 28/12/2026 | Próprio PR que introduz este registro | Documentação completa, backlog e continuidade; base main acima; revisar antes de marcar incorporado |
 | Implementação ME-01 — fundação executável | 28/12/2026 | PR desta entrega, base 8c1e4fb220ef392edf78ad1ea77a0f42039b468a | API Laravel 13/Fortify/Sanctum, migrations, seeders, sessão stateful, TOTP, reset, perfil/avatar, RBAC, escopo, horários, auditoria, parâmetros, admin React e OpenAPI. 22 testes PHP/106 asserções e 5 testes JS/build admin aprovados; player mantém 1 teste/build aprovados do scaffold. Status dos 11 itens: Em revisão; não verificados até merge. |
+| Implementação ME-02 — clientes e financeiro | 28/12/2026 | PR #4, `feat/me02-clientes-financeiro` → `feat/me01-identidade-acesso`, base `d96fa7976e779304cbc48afba7e07364f7fd2a99`, head `bb8ca725900c4d51a4a6b9b975bd2090a7077f73` | Cadastro/status de clientes, perfil CPF/CNPJ, unidades/pontos/TVs H/V, branding matriz/cliente, planos versionados, assinaturas com snapshot/entitlement, faturas idempotentes, Mercado Pago sandbox/produção, Checkout/Pix, webhook HMAC/reconciliação, lembretes/tolerância/suspensão e telas Admin. 29 testes PHP/151 asserções, Pint/lint, 5 testes JS/build e OpenAPI atualizado. CLI-01–05/FIN-01–09 em revisão; sem verificação até merge + MySQL/gates externos. |
 
 ## Modelo para próximas entradas
 Data; ME/BL; base SHA, branch, commit/PR e merge (quando confirmado); arquivos e mudanças; RN/DEC afetados; critérios e testes com comandos/resultado/ambiente; pendências, impacto e gate; percentual calculado; próximo passo. Evidência de teste deve indicar se execução real, mock, sandbox ou dispositivo físico. Não apagar registros anteriores.
 
 ## Ponto de retomada
-Completar ME-01; validar dependências efetivas, banco real, identidade e controles. Não considerar documentação como implementação. O escopo aprovado do PR #1 não foi substituído; foi detalhado com IDs.
+Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real, identidade, controles comerciais e gateway. Não considerar documentação ou SQLite como homologação. O escopo aprovado do PR #1 não foi substituído; foi detalhado com IDs.
 
 ## Evidência desta revisão
 - BL-FUN-01 parcialmente implementado: admin/ e tv/ têm package.json, package-lock.json, configuração Vite/TypeScript, interface inicial explícita e testes unitários. O admin usa Tailwind e só diagnóstico de health; o player distingue orientação da viewport, sem pareamento real.
@@ -21,4 +22,10 @@ Completar ME-01; validar dependências efetivas, banco real, identidade e contro
 - Admin: npm test 5/5 e npm run build OK. TV: testes/build do scaffold anterior permanecem evidência, sem alteração funcional nesta entrega. Não foram executados E2E de navegador, Smart TV física, Mercado Pago, S3, filas reais ou carga.
 - MySQL 8.4.13 foi baixado/verificado e inicializado no workspace; o sandbox recusou a abertura do socket UNIX (Operation not permitted). Portanto migrate:fresh --seed em MySQL real continua gate aberto e nenhum resultado SQLite foi promovido a homologação MySQL.
 - Percentuais: 0/59 código verificado (0,00%) e 0/8 homologação (0,00%) na main; 11 itens FUN em revisão neste PR, sem contagem oficial antes do merge.
+
+## Evidência ME-02 em revisão
+- API: 29 testes/151 asserções aprovados em SQLite em memória; Pint e lint PHP aprovados. A suíte cobre cadastro e isolamento, CPF/CNPJ, billing profile, estrutura de cliente, branding, versões/snapshot, quotas, faturas, fake gateway, HMAC, duplicidade, scheduler e preservação de status cadastral.
+- Admin: npm ci, npm test 5/5 e npm run build aprovados; feature comercial conectada ao menu do painel, com estados de carregamento/erro/vazio e autorização server-side preservada.
+- Contratos: OpenAPI 1.0.0-me02 ampliado e route:list registrou 81 rotas versionadas. O player não recebeu pareamento nesta macro.
+- Percentual oficial continua 0/59 código e 0/8 homologação enquanto os PRs não foram incorporados. Em revisão: FUN-01–11, CLI-01–05 e FIN-01–09. MySQL real, Mercado Pago, S3, SMTP/filas, browser E2E, carga e Smart TVs continuam gates abertos.
 

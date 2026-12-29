@@ -1,4 +1,4 @@
-# Contratos API — ME-01 implementada em revisão
+# Contratos API — ME-01 e ME-02 em revisão
 
 Prefixos /api/v1 e /api/v1/player. O contrato executável desta entrega está em openapi.yaml. A autenticação humana foi decidida em DEC-032: sessão stateful Laravel/Fortify + cookie CSRF Sanctum, sem JWT no painel. Não confundir esta sessão com a futura credencial individual do player.
 
@@ -26,6 +26,21 @@ JSON, status HTTP corretos, mensagens pt-BR, códigos de erro estáveis para UI,
 - CRUD/ativação de usuários, papéis, carteiras de cliente, configurações e auditoria conforme OpenAPI.
 
 As rotas autenticadas exigem cookie de sessão e, em mutações, X-XSRF-TOKEN obtido de GET /sanctum/csrf-cookie. As respostas não incluem senha, hash, segredo TOTP, token de integração ou valor de credencial.
+
+## Contratos efetivos da ME-02
+
+- Clientes: `GET/POST /api/v1/clients`, `GET/PUT/DELETE /api/v1/clients/{id}`, `PATCH /status`; a situação cadastral (`prospect`, `active`, `inactive`, `archived`) não substitui estado financeiro nem conectividade.
+- Faturamento cadastral: `GET/PUT /clients/{clientId}/billing-profile`; CPF/CNPJ é normalizado e validado no servidor. Perfil completo é pré-condição para assinatura ativa/cobrança e permanece separado de endereço da unidade.
+- Estrutura: `clients/{clientId}/units`, `clients/{clientId}/points` e `clients/{clientId}/tv-devices`, com CRUD/status, validação de pertencimento ao mesmo cliente, orientação horizontal/vertical e exclusão protegida quando há dependências. Pareamento e credencial da TV continuam reservados à ME-04.
+- Branding: identidade matriz e cliente, cores hexadecimais e uploads privados em `branding/*/assets`; o servidor reprocessa logo quadrada e fundo 16:9 com Intervention Image. O cliente não pode alterar a matriz por escopo.
+- Planos: `GET/POST /plans`, `PUT /plans/{id}` gera nova versão, `POST /plans/{id}/duplicate` e `PATCH /status`. Preço é inteiro em centavos; nenhum valor comercial é seedado. Alterar plano não altera snapshots já contratados.
+- Assinaturas/faturas: `GET /subscriptions`, `POST /clients/{clientId}/subscriptions`, `PATCH /subscriptions/{id}/status`, `GET /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/checkout` e `/pix`. A primeira fatura é idempotente; retorno do navegador nunca libera serviço.
+- Gateway: `POST /settings/mercadopago/test` usa o modo selecionado ou informado. Sandbox/produção possuem credenciais e webhook secret separados e cifrados; o endpoint não devolve segredo.
+- Webhook público: `POST /api/v1/webhooks/mercadopago` exige `x-signature`/`x-request-id`, calcula o manifesto `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, consulta o pagamento no provedor e só então reconcilia valor, moeda, ambiente e referência da fatura. Evento repetido é reconhecido sem segunda baixa.
+
+### Estados financeiros e processamento
+
+O scheduler executa `php artisan billing:process` por hora. A rotina envia no máximo uma notificação por fatura/regra, processa aviso configurável, vencimento, tolerância e suspensão, e enfileira e-mail sem revelar inadimplência publicamente. O padrão inicial é aviso cinco dias antes e tolerância de cinco dias; o aviso intermediário inicia desativado (`0`) porque a quantidade exata não foi aprovada. O pagamento aprovado pelo webhook marca a fatura como paga e reativa a assinatura quando não há outro bloqueio.
 
 ## Manifesto conceitual
 device_id, revision, server_time, orientation, authorization_until, itens autorizados (ad_id, variant_id, duration, start/end, mime, URL temporária, checksum/bytes se aplicável, order), fallback, estado operacional, versão de compatibilidade. Resposta não inclui motivo financeiro, outras TVs, listas de clientes ou dados pessoais. Negociação de versão e expiração de URL distintas da autorização de reprodução. Exemplo não é contrato congelado.

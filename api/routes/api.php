@@ -2,14 +2,26 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BillingProfileController;
+use App\Http\Controllers\BrandingController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\MercadoPagoWebhookController;
+use App\Http\Controllers\PlanController;
+use App\Http\Controllers\PointController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ScopeController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TvInventoryController;
+use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('health', fn () => response()->json(['status' => 'ok']));
+    Route::post('webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:60,1');
     Route::middleware(['throttle:reset'])->group(function () {
         Route::post('auth/forgot-password', [AccountController::class, 'forgot']);
         Route::post('auth/reset-password', [AccountController::class, 'reset']);
@@ -35,6 +47,51 @@ Route::prefix('v1')->group(function () {
         Route::get('settings', [SettingsController::class, 'index']);
         Route::get('settings/secrets', [SettingsController::class, 'secretStatus']);
         Route::put('settings/{key}', [SettingsController::class, 'update']);
+        Route::post('settings/mercadopago/test', [IntegrationController::class, 'testMercadoPago']);
         Route::get('audit', [AuditController::class, 'index']);
+
+        Route::get('clients', [ClientController::class, 'index']);
+        Route::post('clients', [ClientController::class, 'store']);
+        Route::get('clients/{id}', [ClientController::class, 'show'])->whereNumber('id');
+        Route::put('clients/{id}', [ClientController::class, 'update'])->whereNumber('id');
+        Route::patch('clients/{id}/status', [ClientController::class, 'status'])->whereNumber('id');
+        Route::delete('clients/{id}', [ClientController::class, 'destroy'])->whereNumber('id');
+        Route::get('clients/{clientId}/billing-profile', [BillingProfileController::class, 'show'])->whereNumber('clientId');
+        Route::put('clients/{clientId}/billing-profile', [BillingProfileController::class, 'update'])->whereNumber('clientId');
+        Route::get('clients/{clientId}/units', [UnitController::class, 'index'])->whereNumber('clientId');
+        Route::post('clients/{clientId}/units', [UnitController::class, 'store'])->whereNumber('clientId');
+        Route::put('units/{id}', [UnitController::class, 'update'])->whereNumber('id');
+        Route::patch('units/{id}/status', [UnitController::class, 'status'])->whereNumber('id');
+        Route::delete('units/{id}', [UnitController::class, 'destroy'])->whereNumber('id');
+        Route::get('clients/{clientId}/points', [PointController::class, 'index'])->whereNumber('clientId');
+        Route::post('clients/{clientId}/points', [PointController::class, 'store'])->whereNumber('clientId');
+        Route::put('points/{id}', [PointController::class, 'update'])->whereNumber('id');
+        Route::patch('points/{id}/status', [PointController::class, 'status'])->whereNumber('id');
+        Route::delete('points/{id}', [PointController::class, 'destroy'])->whereNumber('id');
+        Route::get('clients/{clientId}/tv-devices', [TvInventoryController::class, 'index'])->whereNumber('clientId');
+        Route::post('clients/{clientId}/tv-devices', [TvInventoryController::class, 'store'])->whereNumber('clientId');
+        Route::put('tv-devices/{id}', [TvInventoryController::class, 'update'])->whereNumber('id');
+        Route::patch('tv-devices/{id}/status', [TvInventoryController::class, 'status'])->whereNumber('id');
+        Route::delete('tv-devices/{id}', [TvInventoryController::class, 'destroy'])->whereNumber('id');
+        Route::get('branding/matrix', [BrandingController::class, 'matrix']);
+        Route::put('branding/matrix', [BrandingController::class, 'updateMatrix']);
+        Route::post('branding/matrix/assets', [BrandingController::class, 'uploadMatrix']);
+        Route::get('branding/matrix/assets/{asset}', [BrandingController::class, 'matrixAsset']);
+        Route::get('clients/{clientId}/branding', [BrandingController::class, 'client'])->whereNumber('clientId');
+        Route::put('clients/{clientId}/branding', [BrandingController::class, 'updateClient'])->whereNumber('clientId');
+        Route::post('clients/{clientId}/branding/assets', [BrandingController::class, 'uploadClient'])->whereNumber('clientId');
+        Route::get('clients/{clientId}/branding/assets/{asset}', [BrandingController::class, 'clientAsset'])->whereNumber('clientId');
+        Route::get('plans', [PlanController::class, 'index']);
+        Route::post('plans', [PlanController::class, 'store']);
+        Route::put('plans/{id}', [PlanController::class, 'update'])->whereNumber('id');
+        Route::post('plans/{id}/duplicate', [PlanController::class, 'duplicate'])->whereNumber('id');
+        Route::patch('plans/{id}/status', [PlanController::class, 'status'])->whereNumber('id');
+        Route::get('subscriptions', [SubscriptionController::class, 'index']);
+        Route::post('clients/{clientId}/subscriptions', [SubscriptionController::class, 'store'])->whereNumber('clientId');
+        Route::patch('subscriptions/{id}/status', [SubscriptionController::class, 'status'])->whereNumber('id');
+        Route::get('invoices', [InvoiceController::class, 'index']);
+        Route::get('invoices/{id}', [InvoiceController::class, 'show'])->whereNumber('id');
+        Route::post('invoices/{id}/checkout', [InvoiceController::class, 'checkout'])->whereNumber('id');
+        Route::post('invoices/{id}/pix', [InvoiceController::class, 'pix'])->whereNumber('id');
     });
 });

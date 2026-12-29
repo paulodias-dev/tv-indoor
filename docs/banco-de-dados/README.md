@@ -40,3 +40,20 @@ Invariantes já aplicadas: e-mail único, FK de usuário/papel/cliente, papel pr
 
 O schema foi exercitado com SQLite em memória para a suíte rápida. O aceite MySQL ainda é gate: executar migrations, constraints, índices, collation, transações e concorrência em MySQL 8.x de homologação e registrar a saída antes de marcar BL-FUN-01/FUN-11 como Verificado.
 
+## Schema efetivo da ME-02 — comercial e financeiro
+
+A migration `2026_12_28_120000_create_commercial_finance_tables.php` amplia `clients` com contato e situação cadastral e cria, em InnoDB/utf8mb4, as tabelas `billing_profiles`, `units`, `points`, `tv_devices`, `brandings`, `plans`, `plan_versions`, `subscriptions`, `invoices`, `payments`, `payment_events` e `billing_notifications`.
+
+### Invariantes implementadas
+
+- `billing_profiles.client_id` é único e mantém CPF/CNPJ, razão social, e-mail e endereço de cobrança fora da unidade. A API normaliza o documento, valida dígitos e só considera o perfil completo quando todos os campos necessários existem.
+- `units`, `points` e `tv_devices` carregam `client_id` e FKs para a estrutura anterior. A API valida que o ponto pertence à unidade e que a TV pertence ao ponto do mesmo cliente. Unidades/pontos/TVs usam soft delete, impedem remoção com dependências e suportam orientação horizontal/vertical.
+- `brandings` usa uma identidade por matriz ou cliente, sem binário no MySQL. Os caminhos são privados; os assets são reprocessados e os bytes/metadados permanecem fora do banco de relacionamento.
+- `plans` é a família estável; `plan_versions` é o histórico imutável da condição comercial. `subscriptions` guarda a versão e copia preço, moeda, periodicidade e limites como snapshot. Alterar um plano cria versão, não altera contrato antigo.
+- `invoices` separa cobrança de assinatura; valores usam `amount_cents`, `price_cents` e `currency`, nunca float. `payments` possui chave única por provedor/ambiente/id externo e `payment_events` possui chave única por provedor/ambiente/evento para idempotência de webhook.
+- `billing_notifications` possui chave única por fatura, regra e data de referência, impedindo spam no scheduler. Credenciais/segredos do gateway continuam na tabela de settings cifrados pela aplicação, sem coluna de segredo em entidades comerciais.
+
+### Limites e gates
+
+O serviço `Entitlement` valida limites de usuários e TVs em transação quando há assinatura `active` ou `grace`; antes do contrato ativo o cadastro preparatório pode ser montado. A concorrência real de índices, FKs, locks e unicidade ainda precisa ser certificada em MySQL 8.x. Não há plano, preço ou limite comercial seedado: DEC-027 continua pendente.
+

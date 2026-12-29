@@ -33,3 +33,11 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - Contrato: OpenAPI 3.1 em docs/api/openapi.yaml parseado como YAML; route:list registrou 36 rotas versionadas incluindo as rotas Fortify/Sanctum.
 - Não verificado: MySQL real, E2E de navegador, filas/workers, SMTP/SES, S3, Mercado Pago, carga, Smart TVs físicas e produção. A suíte SQLite não substitui esses gates.
 
+## Evidência ME-02 em revisão
+
+- API: `vendor/bin/pint --test` e `vendor/bin/phpunit --colors=never` aprovados; **29 testes e 151 asserções**, SQLite em memória. A suíte cobre cadastro/isolamento de clientes, CPF/CNPJ, perfil de faturamento, unidades/pontos/TVs, branding privado, versão/snapshot de plano, cotas de usuário/TV, primeira fatura idempotente, Checkout/Pix por fake, HMAC e duplicidade do webhook, aviso/suspensão/liberação e preservação de status cadastral.
+- Admin: `npm ci`, `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados. A navegação comercial está conectada ao shell existente e respeita as permissões retornadas pela API. Não é E2E de navegador.
+- Contrato: OpenAPI `1.0.0-me02` atualizado com clientes, billing profile, unidades/pontos/TVs, branding, planos, assinaturas, faturas, teste de integração e webhook. `php artisan route:list --path=api/v1 --json` registrou 81 rotas versionadas no estado atual.
+- Segurança financeira: dinheiro em centavos, tokens Mercado Pago cifrados no banco, modo sandbox/produção separado, payload de auditoria redigido, HMAC `x-signature`, consulta autoritativa do pagamento e idempotência por evento/pagamento. Nenhuma credencial real foi incluída.
+- Não verificado: MySQL real/concorrência de banco, credencial Mercado Pago sandbox/prod, S3/Intervention em storage remoto, SMTP/SES, filas/workers reais, E2E de browser, player/Smart TV, carga e produção. Fake de gateway e SQLite são evidência de unidade/feature, não homologação externa.
+
