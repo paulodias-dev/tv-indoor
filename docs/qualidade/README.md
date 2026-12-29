@@ -61,7 +61,7 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 
 - Admin: npm test aprovou 7/7 testes e npm run build passou com TypeScript/Vite. A nova suíte cobre formatadores do dashboard; a interface possui cards clicáveis, filtros de período, gráficos leves, drilldown, central de alertas e estados de erro/vazio/carregamento.
 - API: foi adicionada a suíte BiOperationTest.php para escopo matriz/cliente, idempotência de alertas, leitura/resolução auditada e agregação diária repetível. PHP/Pint/PHPUnit/route:list não puderam ser executados neste executor porque o binário php não está disponível no PATH.
-- Contrato: OpenAPI 1.0.0-me05 foi ampliado para dashboard, alertas, retenção e holds; a validação YAML deve ser repetida antes da abertura do PR.
+- Contrato: OpenAPI 1.0.0-me05 foi ampliado para dashboard, alertas, retenção e holds; validação YAML executada com PyYAML, totalizando 101 rotas e 50 schemas.
 - Retenção: parâmetros seedados são 24 meses de auditoria, 30 dias de sessão TV, 90 dias de playback detalhado e 12 meses de agregados. A rotina possui dry-run, aplicação agendada, holds e histórico; política financeira genérica não foi aplicada.
 - Não verificado: MySQL 8.x, concorrência de limpeza/agregação, S3/filas, browser E2E, exportação BI, carga, integração Mercado Pago, Smart TVs e revisão jurídica da retenção. A evolução oficial permanece 0/59 código e 0/8 homologação até merge/revalidação/DoD.
 
