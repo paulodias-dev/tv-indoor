@@ -22,3 +22,7 @@ Assinatura: pendente -> ativa -> em tolerância -> suspensa -> ativa (pagamento 
 
 ## Exemplo
 Pagamento vence dia 10: aviso inicial na antecedência de cinco dias, aviso no dia 10, outro durante tolerância, suspensão após a janela parametrizada. Durante tolerância anúncios normais; depois fallback. Exemplo didático não fixa horário de corte nem dia intermediário. Quando evento verificado indica regularização, próxima sincronização válida da TV retoma playlist. TV offline não pode manter autorização indefinida.
+
+## Endurecimento de homologação da ME-06
+
+A reconciliação só confirma uma fatura quando o pagamento consultado no provedor contém valor e moeda válidos e exatamente iguais aos dados da fatura. Payload ausente, divergente ou inválido é persistido como tentativa `amount_mismatch`, sem liberar assinatura ou cliente. A criação de uma nova assinatura serializa a linha do cliente antes de verificar outra assinatura em andamento, reduzindo a corrida de duplicidade; a confirmação real continua dependente de MySQL e do gateway autorizado.

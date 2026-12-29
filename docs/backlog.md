@@ -102,15 +102,15 @@ Status: **Pendente**, **Em execução**, **Em revisão** (PR aberto e evidência
 
 | ID | Prioridade | Depende de | Regras/decisões | Entregável | Critério de aceite | Status |
 |---|---|---|---|---|---|---|
-| BL-QA-01 | P0 | ME-01–05 | RN-I06–I14, RN-M04 | Segurança e isolamento ponta a ponta | IDOR, escalada, segredo, janela, sessão, upload, URLs, SQL, CSRF/CORS, rate limit e teste negativo. | Pendente |
-| BL-QA-02 | P0 | ME-01–05 | RN-C01–C10, RN-F01–F14 | Jornada comercial E2E | Cadastro→plano→fatura MP sandbox→tolerância→pagamento→retomada; eventos duplicados e falha. | Pendente |
-| BL-QA-03 | P0 | ME-03/04 | RN-P01–P14, RN-T01–T14 | Jornada TV E2E | Duas orientações, dois clientes, segmentação, pareamento remoto, loop único, pausa, fallback e cache. | Pendente |
-| BL-QA-04 | P0 | ME-03/05 | RN-M01–M15, RN-B07–B10 | Storage, backup e retenção | AWS real autorizado: upload/transcode, exportar ZIP validar checksum, excluir e reconciliar, retenção protegida. | Pendente |
-| BL-QA-05 | P0 | ME-01–05 | DEC-016/017/029 | Capacidade, custos e observabilidade | Carga com volume representativo, query plans, filas, cache, egress e S3; metas calibradas sem inventar SLA. | Pendente |
-| BL-QA-06 | P0 | TV-11 | RN-T09 | Homologação física Smart TVs | Matriz de modelo/ano/navegador com evidências, áudio, rotação, autoplay, cache e reconexão; limitações publicadas. | Pendente |
-| BL-QA-07 | P0 | QA-01–06 | DEC-021/029/030 | Deploy e recuperação | MySQL/backup restaurado, HTTPS, domínio, workers, scheduler, credenciais reais aprovadas, rollback e política jurídica. | Pendente |
-| BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Pendente |
+| BL-QA-01 | P0 | ME-01–05 | RN-I06–I14, RN-M04 | Segurança e isolamento ponta a ponta | IDOR, escalada, segredo, janela, sessão, upload, URLs, SQL, CSRF/CORS, rate limit e teste negativo. | Em revisão — `SecurityBoundaryTest.php`, reconciliação financeira estrita e verificador estático adicionados; PHP/MySQL e runtime completo pendentes |
+| BL-QA-02 | P0 | ME-01–05 | RN-C01–C10, RN-F01–F14 | Jornada comercial E2E | Cadastro→plano→fatura MP sandbox→tolerância→pagamento→retomada; eventos duplicados e falha. | Bloqueado — credencial Mercado Pago sandbox e executor PHP/MySQL não disponíveis |
+| BL-QA-03 | P0 | ME-03/04 | RN-P01–P14, RN-T01–T14 | Jornada TV E2E | Duas orientações, dois clientes, segmentação, pareamento remoto, loop único, pausa, fallback e cache. | Bloqueado — navegador de homologação, API executável e Smart TVs não disponíveis |
+| BL-QA-04 | P0 | ME-03/05 | RN-M01–M15, RN-B07–B10 | Storage, backup e retenção | AWS real autorizado: upload/transcode, exportar ZIP validar checksum, excluir e reconciliar, retenção protegida. | Bloqueado — S3/IAM, workers, ZipArchive e mídia sintética em ambiente QA ainda não disponíveis |
+| BL-QA-05 | P0 | ME-01–05 | DEC-016/017/029 | Capacidade, custos e observabilidade | Carga com volume representativo, query plans, filas, cache, egress e S3; metas calibradas sem inventar SLA. | Bloqueado — workload, infraestrutura e metas operacionais ainda não aprovados |
+| BL-QA-06 | P0 | TV-11 | RN-T09 | Homologação física Smart TVs | Matriz de modelo/ano/navegador com evidências, áudio, rotação, autoplay, cache e reconexão; limitações publicadas. | Bloqueado — aparelhos físicos e matriz de dispositivos não disponíveis |
+| BL-QA-07 | P0 | QA-01–06 | DEC-021/029/030 | Deploy e recuperação | MySQL/backup restaurado, HTTPS, domínio, workers, scheduler, credenciais reais aprovadas, rollback e política jurídica. | Bloqueado — domínio, contas, backup operacional e autorização de deploy pendentes |
+| BL-QA-08 | P0 | QA-07 | RN-F05–F14 | Aceite e liberação de produção | Teste sandbox, validação de credentials/provedor em produção autorizada, plano de suporte e checklist assinada; sem cobrança real sem autorização. | Bloqueado — depende de QA-01–07, revisão jurídica e autorização explícita |
 
 ## Total
-67 itens, incluindo 8 de homologação. Os PRs #5 e #6 foram incorporados, mas nenhum item está verificado enquanto não houver revalidação e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. FUN-01–FUN-11, CLI-01–05, FIN-01–09, MID-01–10, PUB-01–07, TV-01–11 e BI-01–06 estão em revisão; QA continua pendente.
+67 itens, incluindo 8 de homologação. Os PRs #5, #6 e #7 foram incorporados na cadeia, mas nenhum item está verificado enquanto não houver revalidação e cumprimento do DoD, especialmente o teste MySQL real e os gates externos. FUN-01–FUN-11, CLI-01–05, FIN-01–09, MID-01–10, PUB-01–07, TV-01–11 e BI-01–06 continuam em revisão; QA-01 está em revisão técnica e QA-02–08 estão bloqueados por dependências externas.
 

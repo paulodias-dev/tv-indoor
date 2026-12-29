@@ -1,6 +1,6 @@
 # TV Indoor API
 
-API Laravel 13 do monorepo. As ME-01 e ME-02 implementam a fundação de identidade e acesso do painel e o núcleo comercial: sessão humana stateful, CSRF via Sanctum, Fortify, recuperação/troca de senha, TOTP opcional, perfil/avatar, papéis editáveis, permissões por ação, escopo matriz/cliente, atribuição, janelas de acesso, auditoria, clientes, faturamento cadastral, unidades/pontos/TVs, branding, planos versionados, assinaturas, faturas, Mercado Pago e processamento de tolerância.
+API Laravel 13 do monorepo. As ME-01–ME-05 implementam a fundação de identidade e acesso do painel e os módulos comercial, mídia, TV e BI: sessão humana stateful, CSRF via Sanctum, Fortify, recuperação/troca de senha, TOTP opcional, perfil/avatar, papéis editáveis, permissões por ação, escopo matriz/cliente, atribuição, janelas de acesso, auditoria, clientes, faturamento cadastral, unidades/pontos/TVs, branding, planos versionados, assinaturas, faturas, Mercado Pago, mídia privada, publicidade, player, telemetria, dashboard, alertas e retenção.
 
 ## Requisitos
 
@@ -28,8 +28,10 @@ O comando indoor:admin solicita senha sem valor padrão. DemoSeeder só aceita l
 
 A suíte usa SQLite em memória para feedback rápido. Isso não substitui o gate MySQL: constraints, collation, índices, transações e concorrência precisam ser executados com MySQL de homologação antes de marcar ME-01/ME-02 como verificadas. A ME-02 não cria plano ou preço fictício no seeder; a matriz deve cadastrar os valores comerciais.
 
+Para a ME-06, executar também na raiz `node scripts/qa-static.mjs --run-frontend --strict` e seguir o [runbook de QA](../docs/qa/README.md). Um bloqueio externo deve permanecer registrado como bloqueio, nunca como teste aprovado.
+
 ## Segurança
 
 O painel não usa JWT. Login/logout e 2FA são endpoints Fortify sob /api/v1/auth; as rotas protegidas usam cookie de sessão web, e mutações exigem o cookie/token CSRF Sanctum. Não enviar Authorization: Bearer para estas rotas. Segredos de integração são cifrados no banco e somente o estado configured volta para o frontend.
 
-O player não usa a sessão humana. O inventário básico de TV existe para organização e cotas; pareamento, credencial, manifesto, heartbeat e reprodução serão implementados na ME-04.
+O player não usa a sessão humana. Pareamento, credencial, manifesto, heartbeat e reprodução já estão implementados; compatibilidade física, AWS, filas, gateway real, MySQL e produção continuam gates da ME-06.
