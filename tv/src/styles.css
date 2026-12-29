@@ -1,22 +1,25 @@
 :root {
   font-family: system-ui, sans-serif;
   color: #f8fafc;
-  background: #0f172a;
+  background: #020617;
 }
-body { margin: 0; }
-.screen {
-  box-sizing: border-box;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 5vw;
-}
-.screen section { max-width: 72vw; }
-.brand { font-weight: 700; font-size: 3vw; }
-h1 { font-size: 4vw; margin: 1rem 0; }
-p { font-size: 2vw; line-height: 1.5; color: #cbd5e1; }
-.screen[data-orientation="vertical"] section { max-width: 88vw; }
-.screen[data-orientation="vertical"] h1 { font-size: 7vw; }
-.screen[data-orientation="vertical"] p { font-size: 4vw; }
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-width: 100%; min-height: 100%; width: 100%; height: 100%; overflow: hidden; }
+body { background: #020617; }
+.screen { min-height: 100vh; width: 100vw; display: grid; place-items: center; position: relative; background: #000; }
+.screen section { max-width: 82vw; text-align: center; }
+.brand { margin: 0 0 1.25rem; color: #60a5fa; font-size: clamp(1rem, 2.2vw, 2.2rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.screen p { color: #cbd5e1; font-size: clamp(1rem, 2.2vw, 2rem); line-height: 1.5; }
+.pairing-screen { background: radial-gradient(circle at center, #172554, #020617 70%); }
+.pairing-screen h1 { margin: 0; font-size: clamp(2rem, 5vw, 5rem); letter-spacing: -.04em; }
+.pairing-code { display: inline-block; margin: 1rem 0; padding: .35em .55em; border: .08em solid #60a5fa; border-radius: .25em; color: #fff; font-size: clamp(3rem, 10vw, 9rem); letter-spacing: .18em; line-height: 1; }
+.pairing-help { max-width: 48rem; margin: 0 auto; }
+.pairing-error { color: #fbbf24 !important; font-size: clamp(.9rem, 1.5vw, 1.3rem) !important; }
+.media { width: 100vw; height: 100vh; display: block; object-fit: contain; background: #000; }
+video.media { object-fit: contain; }
+.audio-placeholder { min-height: 100vh; display: grid; place-content: center; justify-items: center; color: #cbd5e1; }
+.audio-placeholder span { color: #60a5fa; font-size: 18vw; line-height: 1; }
+.audio-placeholder p { font-size: clamp(1rem, 2.2vw, 2rem); }
+.audio-placeholder audio { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.neutral-screen { min-width: 60vw; }
+.paused-badge { position: absolute; top: 2vh; right: 2vw; border-radius: 999px; background: rgba(15, 23, 42, .85); padding: .5rem 1rem; color: #f8fafc; font-size: clamp(.8rem, 1.3vw, 1.2rem); }

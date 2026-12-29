@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\Audit;
+use App\Services\Entitlement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rules\Password;
 
 final class UserController extends Controller
 {
-    public function __construct(private Access $access) {}
+    public function __construct(private Access $access, private Entitlement $entitlement) {}
 
     public function index(Request $r)
     {
@@ -38,6 +39,9 @@ final class UserController extends Controller
         $data = $this->validateData($r);
         $clientId = isset($data['client_id']) ? (int) $data['client_id'] : null;
         $role = Role::findOrFail($data['role_id']);
+        if ($clientId !== null) {
+            $this->entitlement->assertCanAdd($this->access->client($actor, $clientId), 'users');
+        }
         if (array_key_exists('access_hours', $data)) {
             $this->access->require($actor, 'access_hours.manage');
         }

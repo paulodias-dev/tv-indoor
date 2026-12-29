@@ -20,3 +20,41 @@ https://github.com/paulodias-dev/tv-indoor — monorepo, branch main. Não confu
 
 Base: main 8c1e4fb220ef392edf78ad1ea77a0f42039b468a. Entrega: branch feat/me01-identidade-acesso, PR a ser aberto sem draft. Código implementado: api Laravel 13 executável, admin com identidade/permissões e contrato OpenAPI; tv não recebeu funcionalidade nova. Testes locais: API 22/106, admin 5/build, YAML válido; MySQL socket bloqueado pelo executor. Próximo passo após revisão/merge: executar a mesma suíte contra MySQL 8.x, validar migrate:fresh --seed em ambiente descartável e somente depois iniciar ME-02.
 
+## Checkpoint desta ME-02
+
+Base lógica: head da `feat/me01-identidade-acesso` (`d96fa7976e779304cbc48afba7e07364f7fd2a99`) enquanto o PR da ME-01 aguarda revisão. Branch de trabalho: `feat/me02-clientes-financeiro`, PR #4 apontando para `feat/me01-identidade-acesso`, head `bb8ca725900c4d51a4a6b9b975bd2090a7077f73`, sem merge automático. Não trocar a base para `main` sem resolver a ME-01, para não repetir código.
+
+Implementado: cadastro e situação de clientes; perfil de cobrança CPF/CNPJ; unidades, pontos/setores e inventário básico de TVs; branding matriz/cliente com upload privado e reprocessamento; planos versionados sem preços seedados; assinatura com snapshot e entitlement; fatura idempotente; Mercado Pago sandbox/produção configurável; Checkout/Pix adapters; webhook HMAC e reconciliação; avisos, tolerância de cinco dias, suspensão e reativação; telas comerciais do Admin; OpenAPI, schema, backlog e histórico atualizados.
+
+Evidências locais: API 29 testes/151 asserções em SQLite, Pint, lint PHP e route:list com 81 rotas versionadas; Admin 5 testes e build TypeScript/Vite; OpenAPI validado como YAML com 54 paths. Não verificados: MySQL real, Mercado Pago com credencial, S3/SMTP/filas reais, E2E de browser, Smart TVs e carga.
+
+Regras que não podem ser inventadas na retomada: preços/limites comerciais reais (DEC-027), múltiplas faturas/chargeback/tributos/migração de plano (DEC-030), e-mail/infra/domínios/dispositivos (DEC-029). Próxima macro funcional depois do aceite é ME-03 — biblioteca de mídia, processamento e publicidade; só iniciar após revisar a sequência dos PRs e executar o gate MySQL possível.
+
+## Checkpoint desta ME-03
+
+Base lógica: `db3c3993ca96f49b86871dca063033c345f8af67`, merge do PR #4 na cadeia `feat/me01-identidade-acesso`. Branch: `feat/me03-midias-publicidade`, PR [#5](https://github.com/paulodias-dev/tv-indoor/pull/5) incorporado com head `c2900ef87bc0d9bcad209ec3c979d74de4a072bc` e merge SHA `7e4a2ca387ae52732acf37e2a74253208d9ac5a0`. Não trocar a base para `main` porque ela não contém integralmente o encadeamento da ME-02.
+
+Implementado: biblioteca privada por cliente/matriz; upload com MIME/tamanho e cota de plano; Intervention Image com derivado/miniatura; jobs de vídeo/áudio via FFmpeg; ledger de objetos e resumo de bytes; filtros de uso; arquivamento/restauração; exclusão definitiva com motivo, vínculos, fallback e auditoria; download assinado; exportação ZIP com manifesto/expiração/confirmação humana; reconciliação dry-run; CRUD de publicidade; variantes H/V; imagem com áudio renderizada em fila quando FFmpeg está disponível; preview obrigatório; publicação versionada; vigência, pause/play, ordem, segmentação unidade/ponto/TV; fallback institucional; manifesto com revisão/URLs temporárias; Admin `MediaContent.tsx`; OpenAPI e documentação atualizados.
+
+Evidências: Admin `npm test` 5/5 e `npm run build` aprovados; OpenAPI YAML válido com PyYAML; `git diff --check` aprovado. Bloqueios deste executor: `php` e `composer` ausentes, portanto não houve PHPUnit/Pint/route:list; MySQL real, S3/IAM, workers FFmpeg/filas, ZipArchive, E2E e Smart TVs ainda não foram homologados. A próxima macro, após revisão/aceite e gates da ME-03, é ME-04 — pareamento, player, cache, heartbeat, telemetria e monitoramento.
+
+## Checkpoint desta ME-04
+
+Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, branch `feat/me03-midias-publicidade`, PR #5 incorporado. Branch de trabalho: `feat/me04-tv-player`; PR [#6](https://github.com/paulodias-dev/tv-indoor/pull/6) incorporado, head `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, base `feat/me03-midias-publicidade`, merge SHA `dc7f8011e16b34a9e26496200fbcf0170024e65b`. Não trocar para `main`, porque a cadeia anterior ainda não foi incorporada à branch principal.
+
+Implementado nesta macro: runtime de TV em migration/modelos/serviços/controllers; pareamento público com código e segredo de polling; aprovação remota com cliente/ponto/cota; credencial opaca exclusiva, hash/rotação/revogação; player com sessão, manifesto, mídia assinada, loop, fallback, preload limitado, heartbeat, comandos/ACK e playback em lote deduplicado; monitoramento Admin com resumo, filtros, drilldown e revogação; OpenAPI e documentação atualizados.
+
+Evidências locais: Admin `npm test` 5/5 e `npm run build`; TV `npm ci`, `npm test` 2/2 e `npm run build`; `git diff --check`; OpenAPI parseado com PyYAML. PHP/Composer não estão disponíveis neste executor, portanto PHPUnit/Pint/route:list não foram executados. MySQL, S3/IAM, workers/filas, FFmpeg, ZipArchive, E2E, Mercado Pago e Smart TVs físicas permanecem gates.
+
+Restrições: autorização offline continua efetivamente em zero conforme DEC-028; o cache local técnico não substitui autorização. Não marcar TV-01–11 como Verificado antes do merge, suíte PHP, MySQL e homologação aplicável. A ME-04 foi incorporada na cadeia; a próxima implementação é a ME-05 registrada abaixo.
+
+## Checkpoint desta ME-05
+
+Base lógica: head remoto incorporado da ME-04 `f3dde8bf7854b199bb347b6ba58b004fc8adca19`, na branch `feat/me04-tv-player`. Branch de trabalho: `feat/me05-bi-operacao`; PR [#7](https://github.com/paulodias-dev/tv-indoor/pull/7) aberto sem draft e sem merge automático, base `feat/me04-tv-player`; commit principal de implementação `9505e04f557d2b9a4627aeffa14ca72d35cfdf86` e commit documental `1c11369ac782aed382b1ffda28041675c832d8b7`.
+
+Implementado: dashboard BI operacional, cards e gráficos leves, drilldowns de clientes/login/faturas/TVs/alertas/playback/armazenamento; alertas deduplicados e auditáveis; agregação diária idempotente; retenção de auditoria, sessões, playback bruto e agregados com parâmetros, simulação, aplicação e holds; filtros adicionais de auditoria; permissões, scheduler, OpenAPI, migration, modelos, seed, testes e documentação.
+
+Evidências locais: Admin `npm test` 7/7 e `npm run build` aprovados; OpenAPI `1.0.0-me05` parseado com 101 rotas e 50 schemas; `git diff --check` aprovado. A suíte `api/tests/Feature/BiOperationTest.php` foi adicionada, mas PHP/Composer/PHPUnit/Pint/route:list não estão disponíveis neste executor. MySQL real, S3/filas, browser E2E, exportação BI, carga, Mercado Pago e Smart TVs permanecem gates.
+
+Restrições: escopo e permissões devem ser revalidados em ambiente PHP/MySQL; dados financeiros estão excluídos da retenção automática; holds e execução de retenção são auditáveis; o percentual oficial continua 0/59 código e 0/8 homologação até DoD completo. Não fazer merge automático. Próxima macro: ME-06 — central de parâmetros, planos, cobrança Mercado Pago e ciclo de assinatura.
+

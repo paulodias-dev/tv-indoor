@@ -33,3 +33,35 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - Contrato: OpenAPI 3.1 em docs/api/openapi.yaml parseado como YAML; route:list registrou 36 rotas versionadas incluindo as rotas Fortify/Sanctum.
 - Não verificado: MySQL real, E2E de navegador, filas/workers, SMTP/SES, S3, Mercado Pago, carga, Smart TVs físicas e produção. A suíte SQLite não substitui esses gates.
 
+## Evidência ME-02 em revisão
+
+- API: `vendor/bin/pint --test` e `vendor/bin/phpunit --colors=never` aprovados; **29 testes e 151 asserções**, SQLite em memória. A suíte cobre cadastro/isolamento de clientes, CPF/CNPJ, perfil de faturamento, unidades/pontos/TVs, branding privado, versão/snapshot de plano, cotas de usuário/TV, primeira fatura idempotente, Checkout/Pix por fake, HMAC e duplicidade do webhook, aviso/suspensão/liberação e preservação de status cadastral.
+- Admin: `npm ci`, `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados. A navegação comercial está conectada ao shell existente e respeita as permissões retornadas pela API. Não é E2E de navegador.
+- Contrato: OpenAPI `1.0.0-me02` atualizado com clientes, billing profile, unidades/pontos/TVs, branding, planos, assinaturas, faturas, teste de integração e webhook. `php artisan route:list --path=api/v1 --json` registrou 81 rotas versionadas no estado atual.
+- Segurança financeira: dinheiro em centavos, tokens Mercado Pago cifrados no banco, modo sandbox/produção separado, payload de auditoria redigido, HMAC `x-signature`, consulta autoritativa do pagamento e idempotência por evento/pagamento. Nenhuma credencial real foi incluída.
+- Não verificado: MySQL real/concorrência de banco, credencial Mercado Pago sandbox/prod, S3/Intervention em storage remoto, SMTP/SES, filas/workers reais, E2E de browser, player/Smart TV, carga e produção. Fake de gateway e SQLite são evidência de unidade/feature, não homologação externa.
+
+## Evidência ME-03 em revisão
+
+- Implementação: migration incremental para ledger de mídia, jobs de processamento/exportação/render, serviços de mídia/publicidade/manifesto, controllers versionados e feature Admin `MediaContent.tsx`. A cobertura planejada inclui upload de imagem privado, isolamento A/B, processamento/ocupação, arquivar/restaurar/excluir com motivo, publicidade segmentada, preview obrigatório, publicação versionada, fallback e ZIP com confirmação humana.
+- Admin: `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados neste ambiente após a inclusão da biblioteca e publicidade. `git diff --check` aprovado.
+- API: a suíte `MediaAdvertisingTest.php` foi adicionada, mas não pôde ser executada neste executor porque os binários `php` e `composer` não estão disponíveis no PATH. Portanto não há contagem PHP aprovada para esta macro e não se deve declarar a API executada.
+- Não verificado: PHP/Pint/PHPUnit, route:list, OpenAPI parseado por ferramenta, MySQL real, S3/IAM, worker FFmpeg/FFprobe, ZIP/ZipArchive no runtime, filas reais, concorrência de cota, browser E2E, telemetria de reprodução, Smart TVs e produção. Esses gates permanecem abertos.
+
+## Evidência ME-04 em revisão
+
+- Admin: `npm test` (**5/5**) e `npm run build` TypeScript/Vite aprovados após a inclusão de `TvMonitoring.tsx`. A feature cobre pendências de pareamento, aprovação/recusa, filtros, resumo, drilldown, comandos e revogação. Não é E2E de navegador.
+- TV: `npm ci`, `npm test` (**2/2**) e `npm run build` TypeScript/Vite aprovados. Os testes cobrem orientação da viewport e composição do caminho da API; o fluxo de pareamento/reprodução ainda precisa de teste de browser e aparelho real.
+- API: `TvRuntimeTest.php` foi incluído para pareamento, credencial, heartbeat, manifesto, eventos, comandos e monitoramento, mas não foi executado porque `php` e `composer` não estão disponíveis neste executor. Não declarar PHPUnit/Pint/route:list como aprovados.
+- Contrato: OpenAPI `1.0.0-me04` atualizado com rotas públicas de pareamento, sessão de TV, manifesto, heartbeat, comandos/ACK, playback, monitoramento, revogação e URL assinada de mídia; YAML parseado com PyYAML.
+- Qualidade de segurança: código público e segredo de polling são distintos; token de dispositivo é opaco/hash/revogável; painel mantém sessão stateful sem JWT; mídia do player revalida dispositivo e manifesto; eventos possuem dedupe; heartbeat atualiza estado sem log por requisição.
+- Não verificado: MySQL real/concorrência, S3/IAM, filas/workers, FFmpeg/FFprobe, ZipArchive, Mercado Pago, SMTP, browser E2E, carga, codecs/autoplay/fullscreen, cache em navegador de Smart TV e aparelhos físicos. A autorização offline efetiva permanece 0 conforme DEC-028.
+
+## Evidência ME-05 em revisão
+
+- Admin: npm test aprovou 7/7 testes e npm run build passou com TypeScript/Vite. A nova suíte cobre formatadores do dashboard; a interface possui cards clicáveis, filtros de período, gráficos leves, drilldown, central de alertas e estados de erro/vazio/carregamento.
+- API: foi adicionada a suíte BiOperationTest.php para escopo matriz/cliente, idempotência de alertas, leitura/resolução auditada e agregação diária repetível. PHP/Pint/PHPUnit/route:list não puderam ser executados neste executor porque o binário php não está disponível no PATH.
+- Contrato: OpenAPI 1.0.0-me05 foi ampliado para dashboard, alertas, retenção e holds; validação YAML executada com PyYAML, totalizando 101 rotas e 50 schemas.
+- Retenção: parâmetros seedados são 24 meses de auditoria, 30 dias de sessão TV, 90 dias de playback detalhado e 12 meses de agregados. A rotina possui dry-run, aplicação agendada, holds e histórico; política financeira genérica não foi aplicada.
+- Não verificado: MySQL 8.x, concorrência de limpeza/agregação, S3/filas, browser E2E, exportação BI, carga, integração Mercado Pago, Smart TVs e revisão jurídica da retenção. A evolução oficial permanece 0/59 código e 0/8 homologação até merge/revalidação/DoD.
+

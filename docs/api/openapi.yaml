@@ -1,11 +1,15 @@
 openapi: 3.1.0
 info:
   title: TV Indoor API
-  version: 1.0.0-me01
+  version: 1.0.0-me05
   description: >
-    Contrato executável da fundação ME-01. O painel usa sessão web stateful
+    Contrato executável das ME-01, ME-02, ME-03, ME-04 e ME-05. O painel usa sessão web stateful
     do Laravel/Fortify e Sanctum para CSRF. Não existe bearer JWT para usuários
-    humanos neste contrato. Rotas do player serão adicionadas na ME-04.
+    humanos neste contrato. As rotas de cliente, inventário comercial, branding,
+    planos, assinaturas, faturas, mídia, publicidade, pareamento e runtime de TV
+    estão documentadas. O player usa credencial opaca exclusiva do dispositivo. A ME-05
+    adiciona dashboard BI escopado, alertas deduplicados, drilldowns, auditoria filtrável,
+    retenção com dry-run/holds e agregação diária de playback.
 servers:
   - url: /
     description: Mesma origem do painel/proxy
@@ -18,6 +22,18 @@ tags:
   - name: Scope
   - name: Settings
   - name: Audit
+  - name: BI
+  - name: Alerts
+  - name: Retention
+  - name: Clients
+  - name: Branding
+  - name: Plans
+  - name: Subscriptions
+  - name: Invoices
+  - name: Webhooks
+  - name: Media
+  - name: Advertisements
+  - name: TV
 paths:
   /api/v1/health:
     get:
@@ -373,6 +389,913 @@ paths:
       responses:
         '200': { content: { application/json: { schema: { $ref: '#/components/schemas/AuditPage' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/dashboard:
+    get:
+      tags: [BI]
+      summary: Retorna o dashboard operacional escopado
+      operationId: dashboardSummary
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: client_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: unit_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: point_id, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/DashboardSummary' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/dashboard/drilldowns/{type}:
+    get:
+      tags: [BI]
+      summary: Abre o detalhamento sob demanda de um widget
+      operationId: dashboardDrilldown
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string, enum: [clients, login_inactive, invoices, tvs, alerts, playback, storage] } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: client_id, in: query, schema: { type: integer, minimum: 1 } }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: Lista paginada ou resumo do detalhamento }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/alerts:
+    get:
+      tags: [Alerts]
+      summary: Lista alertas operacionais deduplicados no escopo
+      operationId: listBiAlerts
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: status, in: query, schema: { type: string, enum: [open, acknowledged, resolved] } }
+        - { name: type, in: query, schema: { type: string, maxLength: 50 } }
+        - { name: severity, in: query, schema: { type: string, enum: [info, warning, critical] } }
+      responses:
+        '200': { description: Alertas e resumo, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/BiAlert' } }, summary: { type: object, additionalProperties: { type: integer } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/alerts/{id}/read:
+    patch:
+      tags: [Alerts]
+      summary: Marca alerta como lido
+      operationId: readBiAlert
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BiAlert' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/alerts/{id}/resolve:
+    patch:
+      tags: [Alerts]
+      summary: Resolve alerta operacional
+      operationId: resolveBiAlert
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BiAlert' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/retention/runs:
+    get:
+      tags: [Retention]
+      summary: Lista execuções de retenção
+      operationId: listRetentionRuns
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { description: Histórico de simulações/limpezas } }
+  /api/v1/retention/run:
+    post:
+      tags: [Retention]
+      summary: Simula ou aplica retenção conforme parâmetros
+      operationId: runRetention
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: false
+        content: { application/json: { schema: { type: object, properties: { apply: { type: boolean, default: false } } } } }
+      responses: { '200': { description: Resultado por entidade, incluindo registros protegidos por hold }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /api/v1/retention/holds:
+    get:
+      tags: [Retention]
+      summary: Lista retenções excepcionais
+      operationId: listRetentionHolds
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { description: Holds ativos, expirados e liberados } }
+    post:
+      tags: [Retention]
+      summary: Protege registro contra limpeza automática
+      operationId: createRetentionHold
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [entity_type, entity_id, reason], properties: { entity_type: { type: string, enum: [audit_log, tv_session, tv_play_event, bi_playback_daily] }, entity_id: { type: integer, minimum: 1 }, reason: { type: string, minLength: 5, maxLength: 2000 }, expires_at: { type: [string, 'null'], format: date-time } } } } }
+      responses: { '201': { description: Hold criado }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/retention/holds/{id}:
+    delete:
+      tags: [Retention]
+      summary: Libera hold de retenção
+      operationId: releaseRetentionHold
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Hold liberado }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/webhooks/mercadopago:
+    post:
+      tags: [Webhooks]
+      summary: Recebe e reconcilia uma notificação de pagamento
+      operationId: mercadoPagoWebhook
+      parameters:
+        - { name: data.id, in: query, required: false, schema: { type: string } }
+        - { name: x-signature, in: header, required: true, schema: { type: string } }
+        - { name: x-request-id, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: Evento recebido/processado ou duplicado }
+        '202': { description: Evento recebido sem fatura correspondente }
+        '401': { description: Assinatura ausente ou inválida }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/clients:
+    get:
+      tags: [Clients]
+      summary: Lista clientes no escopo efetivo
+      operationId: listClients
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string, maxLength: 150 } }
+        - { name: status, in: query, schema: { type: string, enum: [prospect, active, inactive, archived] } }
+      responses:
+        '200': { content: { application/json: { schema: { $ref: '#/components/schemas/ClientPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Clients]
+      summary: Cria cadastro comercial básico
+      operationId: createClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/ClientWrite' }
+      responses:
+        '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/clients/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Clients]
+      summary: Retorna cliente dentro do escopo
+      operationId: getClient
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+    put:
+      tags: [Clients]
+      summary: Edita dados comerciais básicos
+      operationId: updateClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/ClientWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+    delete:
+      tags: [Clients]
+      summary: Arquiva logicamente cliente e preserva histórico
+      operationId: deleteClient
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Cliente arquivado }, '409': { description: Há dependências que exigem encerramento explícito } }
+  /api/v1/clients/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Altera situação cadastral do cliente
+      operationId: changeClientStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [prospect, active, inactive, archived] } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/billing-profile:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Consulta perfil de faturamento
+      operationId: getBillingProfile
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BillingProfile' } } } } }
+    put:
+      tags: [Clients]
+      summary: Salva CPF/CNPJ, endereço e contato financeiro
+      operationId: updateBillingProfile
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BillingProfileWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/BillingProfile' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/units:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista unidades do cliente
+      operationId: listUnits
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/UnitPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cria unidade/filial
+      operationId: createUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UnitWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/units/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita unidade
+      operationId: updateUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/UnitWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove unidade sem pontos vinculados
+      operationId: deleteUnit
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Unidade removida }, '409': { description: Há pontos vinculados } }
+  /api/v1/units/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa unidade
+      operationId: changeUnitStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Unit' } } } } }
+  /api/v1/clients/{clientId}/points:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista pontos/setores do cliente
+      operationId: listPoints
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: unit_id, in: query, schema: { type: integer } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/PointPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cria ponto/setor dentro de unidade do mesmo cliente
+      operationId: createPoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PointWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/points/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita ponto/setor
+      operationId: updatePoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PointWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove ponto sem TVs vinculadas
+      operationId: deletePoint
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: Ponto removido }, '409': { description: Há TVs vinculadas } }
+  /api/v1/points/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa ponto
+      operationId: changePointStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Point' } } } } }
+  /api/v1/clients/{clientId}/tv-devices:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Clients]
+      summary: Lista TVs inventariadas do cliente
+      operationId: listTvInventory
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/TvPage' } } } } }
+    post:
+      tags: [Clients]
+      summary: Cadastra TV no ponto sem parear o dispositivo
+      operationId: createTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TvWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } }, '409': { description: Cota ativa do plano excedida } }
+  /api/v1/tv-devices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Clients]
+      summary: Edita inventário básico da TV
+      operationId: updateTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/TvWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } } }
+    delete:
+      tags: [Clients]
+      summary: Remove TV sem pareamento ativo
+      operationId: deleteTvInventory
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: boolean, const: true } } } } } }
+      responses: { '204': { description: TV removida }, '409': { description: TV ainda possui vínculo operacional } }
+  /api/v1/tv-devices/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Clients]
+      summary: Ativa ou desativa TV inventariada
+      operationId: changeTvInventoryStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Tv' } } } } }
+  /api/v1/branding/matrix:
+    get:
+      tags: [Branding]
+      summary: Retorna a identidade visual da matriz
+      operationId: getMatrixBranding
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+    put:
+      tags: [Branding]
+      summary: Atualiza nome e cores da matriz
+      operationId: updateMatrixBranding
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+  /api/v1/branding/matrix/assets:
+    post:
+      tags: [Branding]
+      summary: Processa logo ou fundo privado da matriz
+      operationId: uploadMatrixBrandingAsset
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingAsset' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/branding/matrix/assets/{asset}:
+    parameters:
+      - { name: asset, in: path, required: true, schema: { type: string, enum: [logo, background] } }
+    get:
+      tags: [Branding]
+      summary: Entrega asset privado da matriz
+      operationId: getMatrixBrandingAsset
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Imagem privada }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/clients/{clientId}/branding:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    get:
+      tags: [Branding]
+      summary: Retorna identidade visual do cliente
+      operationId: getClientBranding
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+    put:
+      tags: [Branding]
+      summary: Atualiza identidade visual do cliente
+      operationId: updateClientBranding
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } } }
+  /api/v1/clients/{clientId}/branding/assets:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    post:
+      tags: [Branding]
+      summary: Processa logo ou fundo privado do cliente
+      operationId: uploadClientBrandingAsset
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/BrandingAsset' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Branding' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/clients/{clientId}/branding/assets/{asset}:
+    parameters:
+      - { $ref: '#/components/parameters/ClientId' }
+      - { name: asset, in: path, required: true, schema: { type: string, enum: [logo, background] } }
+    get:
+      tags: [Branding]
+      summary: Entrega asset privado do cliente
+      operationId: getClientBrandingAsset
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Imagem privada }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/plans:
+    get:
+      tags: [Plans]
+      summary: Lista planos e versões atuais
+      operationId: listPlans
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Plan' } } } } } } } }
+    post:
+      tags: [Plans]
+      summary: Cria plano sem preço hardcoded
+      operationId: createPlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PlanWrite' }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/plans/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Plans]
+      summary: Cria nova versão imutável do plano
+      operationId: updatePlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { $ref: '#/components/requestBodies/PlanWrite' }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/plans/{id}/duplicate:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Plans]
+      summary: Duplica plano em nova família de versões
+      operationId: duplicatePlan
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 80 }, name: { type: string, maxLength: 120 } } } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/plans/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Plans]
+      summary: Ativa ou desativa plano sem apagar histórico
+      operationId: changePlanStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [active], properties: { active: { type: boolean } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } } }
+  /api/v1/subscriptions:
+    get:
+      tags: [Subscriptions]
+      summary: Lista assinaturas dentro do escopo
+      operationId: listSubscriptions
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: status, in: query, schema: { type: string, enum: [pending, active, grace, suspended, cancelled, ended] } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/SubscriptionPage' } } } } }
+  /api/v1/clients/{clientId}/subscriptions:
+    parameters: [{ $ref: '#/components/parameters/ClientId' }]
+    post:
+      tags: [Subscriptions]
+      summary: Cria assinatura com snapshot do plano e primeira fatura
+      operationId: createSubscription
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [plan_version_id, due_at], properties: { plan_version_id: { type: integer }, due_at: { type: string, format: date-time }, status: { type: string, enum: [pending, active] } } } } } }
+      responses: { '201': { content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } }, '422': { $ref: '#/components/responses/ValidationError' }, '409': { description: Perfil incompleto ou cota inválida } }
+  /api/v1/subscriptions/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Subscriptions]
+      summary: Altera estado administrativo da assinatura
+      operationId: changeSubscriptionStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [active, suspended, cancelled] } } } } } }
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Subscription' } } } } }
+  /api/v1/invoices:
+    get:
+      tags: [Invoices]
+      summary: Lista faturas e estados de cobrança
+      operationId: listInvoices
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: status, in: query, schema: { type: string, enum: [open, overdue, paid, cancelled, adjusted] } }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/InvoicePage' } } } } }
+  /api/v1/invoices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Invoices]
+      summary: Exibe uma fatura e pagamentos sem dados de cartão
+      operationId: getInvoice
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/invoices/{id}/checkout:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Invoices]
+      summary: Gera Checkout Pro para fatura não paga
+      operationId: invoiceCheckout
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '409': { description: Fatura já paga }, '503': { description: Gateway não configurado ou indisponível } }
+  /api/v1/invoices/{id}/pix:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Invoices]
+      summary: Gera cobrança Pix com QR e copia-e-cola
+      operationId: invoicePix
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      responses: { '200': { content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }, '409': { description: Fatura já paga }, '503': { description: Gateway não configurado ou indisponível } }
+  /api/v1/settings/mercadopago/test:
+    post:
+      tags: [Settings]
+      summary: Testa credencial do ambiente Mercado Pago selecionado
+      operationId: testMercadoPago
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { mode: { type: string, enum: [sandbox, production] } } } } } }
+      responses: { '200': { description: Conexão testada sem devolver segredo }, '422': { $ref: '#/components/responses/ValidationError' }, '503': { description: Credencial ausente ou gateway indisponível } }
+  /api/v1/media:
+    get:
+      tags: [Media]
+      summary: Lista a biblioteca privada dentro do escopo da sessão
+      operationId: listMedia
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: client_id, in: query, schema: { type: integer } }
+        - { name: media_type, in: query, schema: { type: string, enum: [image, video, audio] } }
+        - { name: orientation, in: query, schema: { type: string, enum: [horizontal, vertical, square, unknown] } }
+        - { name: unused_months, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: never_used, in: query, schema: { type: boolean } }
+      responses: { '200': { description: Biblioteca paginada, content: { application/json: { schema: { $ref: '#/components/schemas/MediaPage' } } } } }
+    post:
+      tags: [Media]
+      summary: Faz upload privado e inicia processamento
+      operationId: uploadMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, file]
+              properties:
+                title: { type: string, maxLength: 180 }
+                client_id: { type: [integer, 'null'] }
+                file: { type: string, format: binary }
+      responses: { '201': { description: Mídia criada, content: { application/json: { schema: { $ref: '#/components/schemas/Media' } } } }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/media/summary:
+    get:
+      tags: [Media]
+      summary: Retorna bytes do ledger visível e timestamp de medição
+      operationId: mediaSummary
+      security: [{ sessionCookie: [] }]
+      responses: { '200': { description: Uso de storage, content: { application/json: { schema: { $ref: '#/components/schemas/MediaSummary' } } } } }
+  /api/v1/media/{id}:
+    get:
+      tags: [Media]
+      summary: Detalha uma mídia do escopo autorizado
+      operationId: showMedia
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia }, '404': { $ref: '#/components/responses/NotFound' } }
+    delete:
+      tags: [Media]
+      summary: Exclui definitivamente após confirmação e motivo
+      operationId: deleteMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm, motive], properties: { confirm: { type: boolean, const: true }, motive: { type: string, minLength: 3, maxLength: 500 } } } } } }
+      responses: { '200': { description: Resultado da exclusão }, '409': { description: Estado não permite a exclusão } }
+  /api/v1/media/{id}/download:
+    get:
+      tags: [Media]
+      summary: Download privado com URL assinada de curta duração
+      operationId: downloadMedia
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Binário privado }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' }, '410': { description: Assinatura expirada } }
+  /api/v1/media/{id}/archive:
+    post:
+      tags: [Media]
+      summary: Arquiva sem remover os objetos
+      operationId: archiveMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia arquivada } }
+  /api/v1/media/{id}/restore:
+    post:
+      tags: [Media]
+      summary: Restaura uma mídia arquivada
+      operationId: restoreMedia
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Mídia restaurada } }
+  /api/v1/media-exports:
+    post:
+      tags: [Media]
+      summary: Enfileira backup ZIP privado
+      operationId: createMediaExport
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [media_ids], properties: { media_ids: { type: array, minItems: 1, maxItems: 500, items: { type: integer } } } } } } }
+      responses: { '202': { description: Exportação enfileirada ou concluída no driver síncrono } }
+  /api/v1/media-exports/{id}:
+    get:
+      tags: [Media]
+      summary: Consulta progresso e validade do backup
+      operationId: showMediaExport
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Estado do pacote } }
+  /api/v1/media-exports/{id}/confirm-backup:
+    post:
+      tags: [Media]
+      summary: Registra que o operador conferiu o HD físico
+      operationId: confirmMediaBackup
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Backup confirmado }, '409': { description: Pacote não pronto } }
+  /api/v1/media-exports/{id}/download:
+    get:
+      tags: [Media]
+      summary: Baixa ZIP privado temporário
+      operationId: downloadMediaExport
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: ZIP privado }, '410': { description: Pacote expirado } }
+  /api/v1/advertisements:
+    get:
+      tags: [Advertisements]
+      summary: Lista publicidades do escopo autorizado
+      operationId: listAdvertisements
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { name: q, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string, enum: [draft, scheduled, active, paused, expired, archived] } }]
+      responses: { '200': { description: Publicidades paginadas, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementPage' } } } } }
+    post:
+      tags: [Advertisements]
+      summary: Cria rascunho de publicidade do cliente ou fallback da matriz
+      operationId: createAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementWrite' } } } }
+      responses: { '201': { description: Rascunho criado }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/advertisements/{id}:
+    get:
+      tags: [Advertisements]
+      summary: Detalha publicidade, variantes e destinos
+      operationId: showAdvertisement
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Publicidade } }
+    put:
+      tags: [Advertisements]
+      summary: Edita e devolve a publicidade a rascunho
+      operationId: updateAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdvertisementWrite' } } } }
+      responses: { '200': { description: Publicidade atualizada } }
+  /api/v1/advertisements/{id}/variants:
+    post:
+      tags: [Advertisements]
+      summary: Define variante horizontal/vertical e áudio opcional
+      operationId: setAdvertisementVariant
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orientation, media_id], properties: { orientation: { type: string, enum: [horizontal, vertical] }, media_id: { type: integer }, audio_media_id: { type: [integer, 'null'] }, volume_percent: { type: integer, minimum: 0, maximum: 100 } } } } } }
+      responses: { '201': { description: Variante criada ou enfileirada } }
+  /api/v1/advertisements/{id}/targets:
+    put:
+      tags: [Advertisements]
+      summary: Substitui destinos da mesma empresa
+      operationId: syncAdvertisementTargets
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                targets:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      unit_id: { type: [integer, 'null'] }
+                      point_id: { type: [integer, 'null'] }
+                      tv_device_id: { type: [integer, 'null'] }
+                      sort_order: { type: integer, minimum: 0 }
+      responses: { '200': { description: Destinos atualizados } }
+  /api/v1/advertisements/{id}/preview:
+    post:
+      tags: [Advertisements]
+      summary: Marca a versão como pré-visualizada se todas variantes estiverem prontas
+      operationId: previewAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Prévia autorizada }, '422': { description: Variante incompleta ou inexistente } }
+  /api/v1/advertisements/{id}/publish:
+    post:
+      tags: [Advertisements]
+      summary: Publica versão agendada ou ativa e grava snapshot
+      operationId: publishAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Publicidade publicada } }
+  /api/v1/advertisements/{id}/status:
+    patch:
+      tags: [Advertisements]
+      summary: Pausa, dá play ou arquiva publicidade
+      operationId: changeAdvertisementStatus
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [pause, play, archive] } } } } } }
+      responses: { '200': { description: Estado alterado } }
+  /api/v1/advertisements/{id}/order:
+    patch:
+      tags: [Advertisements]
+      summary: Altera ordem determinística da programação
+      operationId: reorderAdvertisement
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sort_order], properties: { sort_order: { type: integer, minimum: 0 } } } } } }
+      responses: { '200': { description: Ordem alterada } }
+  /api/v1/clients/{clientId}/content-manifest:
+    get:
+      tags: [Advertisements]
+      summary: Retorna manifesto versionado para preview operacional da empresa
+      operationId: clientContentManifest
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/ClientId' }, { name: orientation, in: query, schema: { type: string, enum: [horizontal, vertical], default: horizontal } }, { name: unit_id, in: query, schema: { type: integer } }, { name: point_id, in: query, schema: { type: integer } }, { name: tv_device_id, in: query, schema: { type: integer } }]
+      responses: { '200': { description: Manifesto com fallback, revisão e URLs temporárias, content: { application/json: { schema: { $ref: '#/components/schemas/ContentManifest' } } } } }
+  /api/v1/player/pairings:
+    post:
+      tags: [TV]
+      summary: Inicia pareamento de uma TV sem credencial
+      operationId: startTvPairing
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TvPairingStart' }
+      responses:
+        '201': { description: Código e segredo temporário de polling, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingStartResponse' } } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/player/pairings/{publicId}:
+    get:
+      tags: [TV]
+      summary: Consulta o estado de pareamento com segredo de polling
+      operationId: pollTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+        - { name: secret, in: query, required: true, schema: { type: string, minLength: 32 }, description: Não registrar nem compartilhar este segredo }
+      responses:
+        '200': { description: Estado da solicitação, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingStatus' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/player/pairings/{publicId}/claim:
+    post:
+      tags: [TV]
+      summary: Marca a entrega única da credencial da TV
+      operationId: claimTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string, minLength: 32 } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' }, '409': { description: Entrega já reivindicada ou solicitação não aprovada } }
+  /api/v1/player/pairings/{publicId}/cancel:
+    post:
+      tags: [TV]
+      summary: Cancela solicitação pública de pareamento
+      operationId: cancelTvPairing
+      parameters:
+        - { $ref: '#/components/parameters/PairingId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string, minLength: 32 } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/tv-pairings:
+    get:
+      tags: [TV]
+      summary: Lista TVs aguardando aprovação no escopo humano
+      operationId: listTvPairings
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses: { '200': { description: Pendências paginadas, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingPage' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/tv-pairings/{publicId}/approve:
+    post:
+      tags: [TV]
+      summary: Aprova e vincula uma TV ao cliente/ponto
+      operationId: approveTvPairing
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PairingId' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TvPairingApproval' } } } }
+      responses: { '200': { description: Pareamento aprovado sem expor credencial ao painel, content: { application/json: { schema: { type: object, required: [pairing, tv], properties: { pairing: { $ref: '#/components/schemas/TvPairingStatus' }, tv: { $ref: '#/components/schemas/Tv' } } } } } }, '409': { description: Pareamento expirado, já decidido ou cota excedida }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/tv-pairings/{publicId}/decline:
+    post:
+      tags: [TV]
+      summary: Recusa uma solicitação de pareamento
+      operationId: declineTvPairing
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/PairingId' }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '409': { description: Pareamento já decidido } }
+  /api/v1/tv-devices/monitoring:
+    get:
+      tags: [TV]
+      summary: Lista estado e resumo operacional das TVs
+      operationId: monitorTvDevices
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { name: client_id, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [active, disabled, revoked] } }
+        - { name: connection_status, in: query, schema: { type: string, enum: [online, delayed, offline, never_connected] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: TVs, indicadores e contratado versus cadastrado/online, content: { application/json: { schema: { $ref: '#/components/schemas/TvMonitoringPage' } } } } }
+  /api/v1/tv-devices/{id}/monitor:
+    get:
+      tags: [TV]
+      summary: Exibe drilldown operacional de uma TV
+      operationId: showTvMonitor
+      security: [{ sessionCookie: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: TV, estado, sessões, comandos e eventos recentes, content: { application/json: { schema: { $ref: '#/components/schemas/TvMonitor' } } } }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/tv-devices/{id}/commands:
+    post:
+      tags: [TV]
+      summary: Enfileira comando remoto idempotente
+      operationId: queueTvCommand
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TvCommandWrite' } } } }
+      responses: { '200': { description: Comando pendente/entregue depois, content: { application/json: { schema: { $ref: '#/components/schemas/TvCommand' } } } }, '409': { description: Chave idempotente em conflito ou TV bloqueada } }
+  /api/v1/tv-devices/{id}/revoke:
+    post:
+      tags: [TV]
+      summary: Revoga credencial e desativa o dispositivo
+      operationId: revokeTvDevice
+      security: [{ sessionCookie: [], csrfToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/player/sessions:
+    post:
+      tags: [TV]
+      summary: Abre sessão operacional do player
+      operationId: startTvSession
+      security: [{ tvCredential: [] }]
+      responses: { '201': { description: Sessão criada, content: { application/json: { schema: { $ref: '#/components/schemas/TvSession' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/sessions/end:
+    post:
+      tags: [TV]
+      summary: Encerra sessão operacional do player
+      operationId: endTvSession
+      security: [{ tvCredential: [] }]
+      responses: { '200': { $ref: '#/components/responses/Message' }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/manifest:
+    get:
+      tags: [TV]
+      summary: Retorna manifesto autorizado para a própria TV
+      operationId: playerManifest
+      security: [{ tvCredential: [] }]
+      responses: { '200': { description: Manifesto sem detalhes financeiros, content: { application/json: { schema: { $ref: '#/components/schemas/PlayerManifest' } } } }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/heartbeat:
+    post:
+      tags: [TV]
+      summary: Atualiza o estado da TV sem criar log por sinal
+      operationId: playerHeartbeat
+      security: [{ tvCredential: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { session_id: { type: string, format: uuid }, playback_status: { type: string, enum: [waiting, playing, paused, no_content, fallback, error] }, content_mode: { type: string, enum: [content, institutional, neutral] }, current_ad_id: { type: [integer, 'null'] }, current_media_id: { type: [integer, 'null'] }, manifest_revision: { type: [string, 'null'] }, app_version: { type: [string, 'null'] }, browser: { type: [string, 'null'] }, error_code: { type: [string, 'null'] }, error_message: { type: [string, 'null'] } } } } } }
+      responses: { '200': { description: Estado atualizado }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/player/commands:
+    get:
+      tags: [TV]
+      summary: Busca comandos pendentes da própria TV
+      operationId: playerCommands
+      security: [{ tvCredential: [] }]
+      responses: { '200': { description: Comandos com tentativa de entrega, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/TvCommand' } } } } } } } }
+  /api/v1/player/commands/{id}/ack:
+    post:
+      tags: [TV]
+      summary: Reconhece sucesso ou falha de comando
+      operationId: acknowledgeTvCommand
+      security: [{ tvCredential: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [acknowledged, failed] }, result: { type: [object, 'null'], additionalProperties: true }, error_code: { type: [string, 'null'] }, error_message: { type: [string, 'null'] } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Message' }, '404': { $ref: '#/components/responses/NotFound' } }
+  /api/v1/player/playback-events:
+    post:
+      tags: [TV]
+      summary: Envia eventos de reprodução em lote com deduplicação
+      operationId: playerPlaybackEvents
+      security: [{ tvCredential: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [event_id, event_type, occurred_at]
+                    properties:
+                      event_id: { type: string, maxLength: 100 }
+                      event_type: { type: string, enum: [started, completed, failed] }
+                      occurred_at: { type: string, format: date-time }
+                      advertisement_id: { type: [integer, 'null'] }
+                      media_id: { type: [integer, 'null'] }
+                      duration_seconds: { type: [integer, 'null'], minimum: 0 }
+                      payload: { type: [object, 'null'], additionalProperties: true }
+      responses: { '200': { description: Eventos aceitos e duplicatas reconhecidas }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /api/v1/player/media/{id}/download:
+    get:
+      tags: [TV]
+      summary: Baixa mídia por URL temporária assinada do manifesto
+      operationId: playerMediaDownload
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { name: device_id, in: query, required: true, schema: { type: integer, minimum: 1 }, description: Vínculo de capacidade emitido pelo servidor; não é autenticação isolada }
+        - { name: expires, in: query, required: true, schema: { type: integer } }
+        - { name: signature, in: query, required: true, schema: { type: string } }
+      responses: { '200': { description: Binário privado autorizado }, '403': { $ref: '#/components/responses/Forbidden' }, '404': { $ref: '#/components/responses/NotFound' } }
 components:
   securitySchemes:
     sessionCookie:
@@ -385,8 +1308,15 @@ components:
       in: header
       name: X-XSRF-TOKEN
       description: Valor decodificado do cookie XSRF-TOKEN, enviado em toda mutação SPA.
+    tvCredential:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-tv-device-credential
+      description: Credencial opaca exclusiva da TV; não é JWT, não autentica usuários humanos e deve ser revogada/rotacionada.
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    ClientId: { name: clientId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    PairingId: { name: publicId, in: path, required: true, schema: { type: string, format: uuid } }
     Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
   requestBodies:
     UserWrite:
@@ -415,6 +1345,113 @@ components:
               scope: { type: string, enum: [matrix, client] }
               client_id: { type: [integer, 'null'] }
               permissions: { type: array, items: { type: string }, uniqueItems: true }
+    ClientWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 150 }
+              responsible_name: { type: [string, 'null'], maxLength: 150 }
+              phone: { type: [string, 'null'], maxLength: 30 }
+              email: { type: [string, 'null'], format: email, maxLength: 191 }
+    BillingProfileWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tax_id, legal_name, email, postal_code, street, number, neighborhood, city, state]
+            properties:
+              tax_id: { type: string, maxLength: 20, description: CPF/CNPJ validado e normalizado pelo servidor }
+              legal_name: { type: string, maxLength: 180 }
+              email: { type: string, format: email, maxLength: 191 }
+              postal_code: { type: string, maxLength: 9 }
+              street: { type: string, maxLength: 180 }
+              number: { type: string, maxLength: 30 }
+              complement: { type: [string, 'null'], maxLength: 120 }
+              neighborhood: { type: string, maxLength: 120 }
+              city: { type: string, maxLength: 120 }
+              state: { type: string, minLength: 2, maxLength: 2 }
+              country: { type: string, minLength: 2, maxLength: 2, default: BR }
+    UnitWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 120 }
+              code: { type: [string, 'null'], maxLength: 50 }
+              address: { type: [string, 'null'], maxLength: 220 }
+    PointWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [unit_id, name]
+            properties:
+              unit_id: { type: integer, minimum: 1 }
+              name: { type: string, maxLength: 120 }
+              kind: { type: [string, 'null'], maxLength: 80 }
+              orientation: { type: string, enum: [horizontal, vertical] }
+    TvWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [point_id, name]
+            properties:
+              point_id: { type: integer, minimum: 1 }
+              name: { type: string, maxLength: 120 }
+              orientation: { type: string, enum: [horizontal, vertical] }
+    BrandingWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              display_name: { type: [string, 'null'], maxLength: 150 }
+              primary_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              secondary_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              accent_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+              font_color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+    BrandingAsset:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [asset_type, asset]
+            properties:
+              asset_type: { type: string, enum: [logo, background] }
+              asset: { type: string, format: binary, description: Imagem reprocessada no servidor; logo é quadrada e fundo é 16:9 }
+    PlanWrite:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, price_cents, billing_period]
+            properties:
+              code: { type: string, maxLength: 80, description: Obrigatório somente na criação }
+              name: { type: string, maxLength: 120 }
+              description: { type: [string, 'null'], maxLength: 2000 }
+              price_cents: { type: integer, minimum: 0, description: Valor exato em centavos; não usar float }
+              currency: { type: string, minLength: 3, maxLength: 3, default: BRL }
+              billing_period: { type: string, enum: [monthly, quarterly, yearly, custom] }
+              period_days: { type: [integer, 'null'], minimum: 1 }
+              max_tvs: { type: [integer, 'null'], minimum: 1 }
+              max_users: { type: [integer, 'null'], minimum: 1 }
+              max_media: { type: [integer, 'null'], minimum: 1 }
+              storage_bytes: { type: [integer, 'null'], minimum: 1 }
+              features: { type: [object, 'null'], additionalProperties: true }
   responses:
     Message:
       description: Operação concluída
@@ -435,6 +1472,51 @@ components:
       description: Limite de tentativas atingido
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   schemas:
+    DashboardSummary:
+      type: object
+      required: [period, widgets, charts, top_clients]
+      properties:
+        period: { type: object, properties: { from: { type: string, format: date-time }, to: { type: string, format: date-time }, days: { type: integer } } }
+        updated_at: { type: string, format: date-time }
+        widgets: { type: object, additionalProperties: true }
+        charts: { type: object, additionalProperties: { type: array, items: { type: object, additionalProperties: true } } }
+        top_clients: { type: array, items: { type: object, additionalProperties: true } }
+    BiAlert:
+      type: object
+      required: [id, public_id, type, severity, status, title, message]
+      properties:
+        id: { type: integer }
+        public_id: { type: string, format: uuid }
+        client_id: { type: [integer, 'null'] }
+        client_name: { type: [string, 'null'] }
+        type: { type: string }
+        severity: { type: string, enum: [info, warning, critical] }
+        status: { type: string, enum: [open, acknowledged, resolved] }
+        title: { type: string }
+        message: { type: string }
+        context: { type: [object, 'null'], additionalProperties: true }
+        first_detected_at: { type: [string, 'null'], format: date-time }
+        last_detected_at: { type: [string, 'null'], format: date-time }
+        read_at: { type: [string, 'null'], format: date-time }
+        resolved_at: { type: [string, 'null'], format: date-time }
+    RetentionRun:
+      type: object
+      properties:
+        id: { type: integer }
+        mode: { type: string, enum: [dry_run, apply] }
+        status: { type: string, enum: [running, completed, failed] }
+        held_count: { type: integer }
+        counts: { type: object, additionalProperties: true }
+    RetentionHold:
+      type: object
+      required: [id, entity_type, entity_id, reason, status]
+      properties:
+        id: { type: integer }
+        entity_type: { type: string, enum: [audit_log, tv_session, tv_play_event, bi_playback_daily] }
+        entity_id: { type: integer }
+        reason: { type: string }
+        status: { type: string, enum: [active, released, expired] }
+        expires_at: { type: [string, 'null'], format: date-time }
     Error:
       type: object
       required: [message]
@@ -491,11 +1573,183 @@ components:
         end: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$' }
     Client:
       type: object
-      required: [id, name, active]
+      required: [id, name, active, status]
       properties:
         id: { type: integer }
         name: { type: string }
+        responsible_name: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        email: { type: [string, 'null'], format: email }
         active: { type: boolean }
+        status: { type: string, enum: [prospect, active, inactive, archived] }
+        billing_profile_complete: { type: boolean }
+        units_count: { type: integer }
+        points_count: { type: integer }
+        tv_devices_count: { type: integer }
+    BillingProfile:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        tax_id: { type: string, description: CPF/CNPJ normalizado; nunca devolver segredo de gateway }
+        legal_name: { type: string }
+        email: { type: string, format: email }
+        postal_code: { type: string }
+        street: { type: string }
+        number: { type: string }
+        complement: { type: [string, 'null'] }
+        neighborhood: { type: string }
+        city: { type: string }
+        state: { type: string }
+        country: { type: string }
+        complete: { type: boolean }
+    Unit:
+      type: object
+      required: [id, client_id, name, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        name: { type: string }
+        code: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+        active: { type: boolean }
+        points_count: { type: integer }
+    Point:
+      type: object
+      required: [id, client_id, unit_id, name, orientation, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        unit_id: { type: integer }
+        name: { type: string }
+        kind: { type: [string, 'null'] }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        active: { type: boolean }
+    Tv:
+      type: object
+      required: [id, client_id, point_id, name, orientation, active]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        point_id: { type: integer }
+        name: { type: string }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        status: { type: string, enum: [never_connected, online, offline, suspended] }
+        active: { type: boolean }
+    Branding:
+      type: object
+      properties:
+        display_name: { type: [string, 'null'] }
+        primary_color: { type: string }
+        secondary_color: { type: string }
+        accent_color: { type: string }
+        font_color: { type: string }
+        logo_url: { type: [string, 'null'], format: uri-reference }
+        background_url: { type: [string, 'null'], format: uri-reference }
+    PlanVersion:
+      type: object
+      required: [id, version, name, price_cents, currency, billing_period]
+      properties:
+        id: { type: integer }
+        version: { type: integer }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        price_cents: { type: integer, minimum: 0 }
+        currency: { type: string }
+        billing_period: { type: string, enum: [monthly, quarterly, yearly, custom] }
+        period_days: { type: [integer, 'null'] }
+        max_tvs: { type: [integer, 'null'] }
+        max_users: { type: [integer, 'null'] }
+        max_media: { type: [integer, 'null'] }
+        storage_bytes: { type: [integer, 'null'] }
+        features: { type: object, additionalProperties: true }
+    Plan:
+      type: object
+      required: [id, code, active]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        active: { type: boolean }
+        current_version: { type: [object, 'null'], allOf: [{ $ref: '#/components/schemas/PlanVersion' }] }
+    Subscription:
+      type: object
+      required: [id, client_id, status, price_cents, currency, billing_period, limits]
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        client_name: { type: [string, 'null'] }
+        plan_id: { type: integer }
+        plan_version_id: { type: integer }
+        plan_name: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, active, grace, suspended, cancelled, ended] }
+        price_cents: { type: integer }
+        currency: { type: string }
+        billing_period: { type: string }
+        period_days: { type: [integer, 'null'] }
+        limits: { type: object, additionalProperties: { type: integer } }
+        starts_at: { type: [string, 'null'], format: date-time }
+        next_due_at: { type: [string, 'null'], format: date-time }
+        grace_until: { type: [string, 'null'], format: date-time }
+    Invoice:
+      type: object
+      required: [id, number, client_id, status, amount_cents, currency, due_at]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        client_id: { type: integer }
+        client_name: { type: [string, 'null'] }
+        subscription_id: { type: integer }
+        status: { type: string, enum: [open, overdue, paid, cancelled, adjusted] }
+        amount_cents: { type: integer }
+        currency: { type: string }
+        due_at: { type: string, format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        payment_url: { type: [string, 'null'], format: uri }
+        pix_available: { type: boolean }
+        pix_qr_code: { type: [string, 'null'], description: Código Pix retornado somente no detalhe/geração autorizada }
+        payments: { type: array, items: { type: object, additionalProperties: true } }
+    ClientPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Client' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    UnitPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Unit' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    PointPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Point' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    TvPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Tv' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    SubscriptionPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    InvoicePage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
     Operator:
       type: object
       properties:
@@ -533,13 +1787,6 @@ components:
         current_page: { type: integer }
         last_page: { type: integer }
         total: { type: integer }
-    ClientPage:
-      type: object
-      properties:
-        data: { type: array, items: { $ref: '#/components/schemas/Client' } }
-        current_page: { type: integer }
-        last_page: { type: integer }
-        total: { type: integer }
     AuditPage:
       type: object
       properties:
@@ -547,3 +1794,183 @@ components:
         current_page: { type: integer }
         last_page: { type: integer }
         total: { type: integer }
+    Media:
+      type: object
+      required: [id, title, media_type, status, orientation, original_bytes, storage_bytes]
+      properties:
+        id: { type: integer }
+        client_id: { type: [integer, 'null'] }
+        scope: { type: string, enum: [matrix, client] }
+        title: { type: string }
+        media_type: { type: string, enum: [image, video, audio] }
+        status: { type: string, enum: [uploading, processing, ready, failed, archived, deleting, deleted] }
+        orientation: { type: string, enum: [horizontal, vertical, square, unknown] }
+        mime_type: { type: string }
+        original_bytes: { type: integer, minimum: 0 }
+        storage_bytes: { type: integer, minimum: 0 }
+        duration_seconds: { type: [integer, 'null'] }
+        width: { type: [integer, 'null'] }
+        height: { type: [integer, 'null'] }
+        checksum_sha256: { type: [string, 'null'] }
+        last_played_at: { type: [string, 'null'], format: date-time }
+        download_url: { type: [string, 'null'], format: uri }
+    MediaPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Media' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    MediaSummary:
+      type: object
+      required: [bytes, objects, measured_at]
+      properties:
+        bytes: { type: integer, minimum: 0 }
+        objects: { type: integer, minimum: 0 }
+        measured_at: { type: string, format: date-time }
+        by_client: { type: array, items: { type: object, properties: { client_id: { type: [integer, 'null'] }, bytes: { type: integer } } } }
+    AdvertisementWrite:
+      type: object
+      required: [title]
+      properties:
+        client_id: { type: [integer, 'null'] }
+        is_fallback: { type: boolean }
+        title: { type: string, maxLength: 180 }
+        category: { type: [string, 'null'], maxLength: 120 }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        duration_seconds: { type: integer, minimum: 1, maximum: 60, default: 60 }
+        starts_at: { type: [string, 'null'], format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        timezone: { type: string, default: America/Maceio }
+    Advertisement:
+      type: object
+      required: [id, title, status, duration_seconds, version, variants, targets]
+      properties:
+        id: { type: integer }
+        client_id: { type: [integer, 'null'] }
+        is_fallback: { type: boolean }
+        title: { type: string }
+        category: { type: [string, 'null'] }
+        status: { type: string, enum: [draft, scheduled, active, paused, expired, archived] }
+        duration_seconds: { type: integer }
+        starts_at: { type: [string, 'null'], format: date-time }
+        ends_at: { type: [string, 'null'], format: date-time }
+        version: { type: integer }
+        variants: { type: array, items: { type: object, properties: { id: { type: integer }, orientation: { type: string }, media_id: { type: [integer, 'null'] }, audio_media_id: { type: [integer, 'null'] }, status: { type: string } } } }
+        targets: { type: array, items: { type: object, properties: { unit_id: { type: [integer, 'null'] }, point_id: { type: [integer, 'null'] }, tv_device_id: { type: [integer, 'null'] } } } }
+    AdvertisementPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Advertisement' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    TvPairingStart:
+      type: object
+      properties:
+        orientation: { type: string, enum: [horizontal, vertical] }
+        device_name: { type: [string, 'null'], maxLength: 120 }
+        device_model: { type: [string, 'null'], maxLength: 160 }
+        browser: { type: [string, 'null'], maxLength: 120 }
+    TvPairingStartResponse:
+      type: object
+      required: [pairing_id, code, polling_secret, expires_at, pairing_url]
+      properties:
+        pairing_id: { type: string, format: uuid }
+        code: { type: string, minLength: 6, maxLength: 6 }
+        polling_secret: { type: string, minLength: 32, description: Segredo exibido somente ao player e não persistido em texto puro }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        expires_at: { type: string, format: date-time }
+        pairing_url: { type: string, format: uri }
+    TvPairingStatus:
+      type: object
+      required: [status, code]
+      properties:
+        status: { type: string, enum: [pending, approved, declined, cancelled, expired] }
+        code: { type: string }
+        expires_at: { type: [string, 'null'], format: date-time }
+        device_id: { type: [integer, 'null'] }
+        tv_device_id: { type: [integer, 'null'] }
+        device_token: { type: [string, 'null'], description: Retornado somente uma vez antes do claim e nunca para o painel }
+    TvPairingApproval:
+      type: object
+      required: [code, client_id, point_id]
+      properties:
+        code: { type: string, minLength: 6, maxLength: 6 }
+        client_id: { type: integer, minimum: 1 }
+        point_id: { type: integer, minimum: 1 }
+        tv_device_id: { type: [integer, 'null'], minimum: 1 }
+        name: { type: [string, 'null'], maxLength: 120 }
+    TvPairingPage:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/TvPairingStatus' } }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    TvCommandWrite:
+      type: object
+      required: [command_type]
+      properties:
+        command_type: { type: string, enum: [play, pause, sync] }
+        idempotency_key: { type: [string, 'null'], maxLength: 120 }
+        payload: { type: [object, 'null'], additionalProperties: true }
+        expires_at: { type: [string, 'null'], format: date-time }
+    TvCommand:
+      type: object
+      required: [id, command, status]
+      properties:
+        id: { type: integer }
+        command_id: { type: string, format: uuid }
+        command_type: { type: string, enum: [play, pause, sync] }
+        status: { type: string, enum: [queued, delivered, acknowledged, failed, expired] }
+        payload: { type: [object, 'null'], additionalProperties: true }
+        requested_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        delivered_at: { type: [string, 'null'], format: date-time }
+        acknowledged_at: { type: [string, 'null'], format: date-time }
+    TvSession:
+      type: object
+      required: [session_id, started_at]
+      properties:
+        session_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time }
+    TvMonitor:
+      type: object
+      properties:
+        device: { type: object, additionalProperties: true }
+        sessions: { type: array, items: { type: object, additionalProperties: true } }
+        commands: { type: array, items: { $ref: '#/components/schemas/TvCommand' } }
+        events: { type: array, items: { type: object, additionalProperties: true } }
+    TvMonitoringPage:
+      type: object
+      properties:
+        data: { type: array, items: { type: object, additionalProperties: true } }
+        summary: { type: object, additionalProperties: true }
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }
+    PlayerManifest:
+      allOf:
+        - $ref: '#/components/schemas/ContentManifest'
+        - type: object
+          required: [device_id, mode, poll_after_seconds]
+          properties:
+            device_id: { type: integer }
+            mode: { type: string, enum: [content, institutional, neutral] }
+            compatibility: { type: object, additionalProperties: true }
+            poll_after_seconds: { type: integer, minimum: 15 }
+    ContentManifest:
+      type: object
+      required: [revision, server_time, orientation, authorization_until, items, fallback, operational]
+      properties:
+        revision: { type: string }
+        server_time: { type: string, format: date-time }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        authorization_until: { type: string, format: date-time }
+        fallback: { type: boolean }
+        fallback_reason: { type: [string, 'null'], enum: [no_valid_client_content, client_not_operational, null] }
+        operational: { type: boolean }
+        items: { type: array, items: { type: object, required: [ad_id, variant_id, duration_seconds, media_id, url], properties: { ad_id: { type: integer }, variant_id: { type: integer }, title: { type: string }, category: { type: [string, 'null'] }, duration_seconds: { type: integer }, order: { type: integer }, media_id: { type: integer }, media_type: { type: string }, mime_type: { type: string }, checksum_sha256: { type: [string, 'null'] }, bytes: { type: integer }, url: { type: string, format: uri } } } }
