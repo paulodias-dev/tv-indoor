@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('tv-pairing', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
         RateLimiter::for('tv-poll', fn (Request $r) => Limit::perMinute(60)->by($r->ip().'|'.(string) $r->route('publicId')));
         RateLimiter::for('tv-runtime', fn (Request $r) => Limit::perMinute(180)->by((string) ($r->attributes->get('tv_device')?->id ?? $r->ip())));
-        RateLimiter::for('tv-media', fn (Request $r) => Limit::perMinute(300)->by((string) $r->query('device_id')));
+        RateLimiter::for('tv-media', fn (Request $r) => Limit::perMinute(300)->by(hash('sha256', $r->ip().'|'.(string) $r->query('device_id'))));
 
         Fortify::authenticateUsing(function (Request $r) {
             $user = User::where('email', strtolower(trim((string) $r->input('email'))))->first();

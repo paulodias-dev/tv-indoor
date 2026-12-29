@@ -17,3 +17,7 @@
 | RN-M13 | Fluxo backup físico: selecionar -> gerar -> baixar -> usuário confere no HD -> confirmar backup conferido -> excluir itens selecionados. Não presumir download concluído ou backup verificado pelo sistema. Exclusão avulsa RN-M08 continua disponível sem prévio backup obrigatório. |
 | RN-M14 | Segurança: quotas de processamento, validação de arquivo malicioso, paths não controlados pelo cliente, limpeza de temporários, retries com limite, falhas recuperáveis, observabilidade e reconciliação de objetos órfãos antes de apagar. |
 | RN-M15 | Cliente pode gerir/baixar/excluir suas mídias se autorizado; storage global, operações cross-tenant e configuração S3 só matriz autorizada. |
+
+## Endurecimento implementado na ME-06
+
+O upload aceita somente MIME detectado no servidor para os formatos processáveis atualmente (`image/jpeg`, `image/png`, `image/webp`, `video/mp4`, `video/webm`, `audio/mpeg`, `audio/mp4`, `audio/wav`, `audio/x-wav`, `audio/ogg` e `audio/webm`). A extensão do objeto é derivada desse MIME, nunca do nome enviado pelo cliente; arquivo vazio ou sem tamanho confiável é rejeitado. A lista pode ser ampliada somente junto com suporte de processamento, testes e documentação do formato.

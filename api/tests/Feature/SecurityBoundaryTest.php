@@ -69,6 +69,18 @@ final class SecurityBoundaryTest extends TestCase
             ->getJson('/api/v1/me')->assertUnauthorized();
     }
 
+    public function test_api_emits_security_headers_without_hsts_over_http(): void
+    {
+        $response = $this->getJson('/api/v1/health')->assertOk();
+
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'DENY');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        $response->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+        $this->assertFalse($response->headers->has('Strict-Transport-Security'));
+    }
+
     private function enter(User $user): static
     {
         Auth::forgetGuards();

@@ -61,12 +61,19 @@ Continuar a ME-06 a partir da branch `feat/me06-qa-certificacao` e do PR que ser
 - Não verificado: PHPUnit/Pint/route-list, MySQL real e concorrência, S3/filas, exportação BI, browser E2E, carga, Mercado Pago, Smart TVs e homologação de retenção em produção. Não promover teste local de Admin/OpenAPI a homologação.
 - Percentual oficial permanece 0/59 itens de código verificados (0,00%) e 0/8 gates de homologação (0,00%) enquanto a cadeia não passar pelo DoD completo. BL-BI-01–06 entram em revisão nesta entrega.
 
-## Evidência ME-06 — QA, segurança e ativação em execução
+## Evidência ME-06 — QA, segurança e ativação incorporada na cadeia
 
-- Base lógica: PR #7 incorporado na cadeia, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch `feat/me06-qa-certificacao` sobre o head `ce7404e7d97f4ab1bd831749d4966f93df19936`; PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft e sem merge automático, commit `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
+- Base lógica: PR #7 incorporado na cadeia, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) incorporado na branch `feat/me05-bi-operacao`, merge SHA `fc57c47e77f9734e64f16b47c43866f051d424b5`; entrega `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
 - Hardening API: reconciliação Mercado Pago não confirma pagamento sem valor/moeda válidos e iguais à fatura; tentativa incompleta/divergente permanece `amount_mismatch`. Criação de assinatura usa lock transacional da linha do cliente para reduzir duplicidade concorrente.
 - Segurança/testes: `SecurityBoundaryTest.php` cobre anonimato, fronteira matriz/cliente, proteção de configurações e separação da credencial de TV; `CommercialTest.php` cobre webhook aprovado sem dados financeiros completos. PHP/PHPUnit não puderam ser executados neste executor.
 - Automação e documentação: `scripts/qa-static.mjs` com modo JSON/strict/frontend; `docs/qa/README.md` com os oito gates, critérios, comandos e protocolo de evidência; README de scripts, API, Admin, arquitetura, financeiro, backlog, roadmap e qualidade atualizados.
 - Verificação local executável: `node --check scripts/qa-static.mjs` e `node scripts/qa-static.mjs --run-frontend --json` resultaram em 17 PASS, 0 FAIL e 2 BLOCKED; Admin/TV tiveram `npm test` e `npm run build` aprovados; OpenAPI parseado em 101 paths/50 schemas; `git diff --check` aprovado. Bloqueios: PHP/Composer e cliente MySQL ausentes, além de Mercado Pago sandbox, S3/IAM, filas/FFmpeg/ZipArchive, SMTP, browser E2E, carga, Smart TVs, backup/restore, HTTPS/deploy e produção.
 - Percentual oficial permanece 0/59 código verificado e 0/8 homologação verificada. QA-01 entra em revisão técnica; QA-02–QA-08 continuam bloqueados até o ambiente/autorização correspondentes.
+
+## Continuação ME-06 — QA-01 hardening
+
+- Base: branch `feat/me06-qa01-hardening` criada sobre `fc57c47e77f9734e64f16b47c43866f051d424b5`, head incorporado do PR #9 na cadeia da ME-05. PR desta continuação será aberto sem draft e sem merge automático.
+- Implementação: middleware global de headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP mínima e HSTS somente em HTTPS); allowlist de MIME real com extensão canônica e rejeição de arquivo vazio; rate limit do download de player com IP + dispositivo; teste negativo dos headers.
+- Evidência local: `node --check scripts/qa-static.mjs`, `node scripts/qa-static.mjs --run-frontend --json`, testes/builds de Admin e TV e `git diff --check`; **19 PASS, 0 FAIL e 2 BLOCKED**. OpenAPI parseado em 101 paths/50 schemas.
+- Pendências: PHP/PHPUnit/Pint/route:list, MySQL/concorrência, HTTPS real, CORS com domínio autorizado, S3, workers, browser E2E, carga e Smart TVs continuam não verificados.
 

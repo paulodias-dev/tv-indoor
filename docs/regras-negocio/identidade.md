@@ -15,7 +15,7 @@
 | RN-I11 | Ativar, desativar e excluir são ações diferentes. Desativar bloqueia novos acessos e invalida credenciais pertinentes; exclusão não apaga autor do histórico. Mudanças sensíveis exigem confirmação e registro. |
 | RN-I12 | Auditoria: ator/escopo, evento, entidade, timestamp, resultado, alterações relevantes redigidas, correlação; acesso e falhas, permissões, reatribuições, login/logout, operações destrutivas. IP e identificadores apenas conforme finalidade e política de retenção. Sem senha, tokens, dados integrais de cartão ou segredo TOTP. |
 | RN-I13 | Credenciais de integrações criptografadas, não devolvidas ao navegador após gravar (mascaradas), alteração com permissão específica e histórico sem valor, chave de bootstrap no ambiente/secret store. |
-| RN-I14 | Rate limit de login, reset, 2FA e TV; HTTPS; CORS restrito; revogação e rotação; validação de entrada; não adotar JWT sem validar biblioteca compatível e mecanismo de revogação. |
+| RN-I14 | Rate limit de login, reset, 2FA e TV; HTTPS; CORS restrito; headers de segurança; revogação e rotação; validação de entrada; não adotar JWT sem validar biblioteca compatível e mecanismo de revogação. |
 | RN-I15 | Seeders repetíveis de papéis/permissões/configurações e dados de teste separados; nenhuma senha padrão em produção. Setup inicial de admin via comando seguro ou processo explícito. |
 
 ## Fluxos de exceção

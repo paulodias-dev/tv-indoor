@@ -70,8 +70,15 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 - PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft sobre `feat/me05-bi-operacao`; não fazer merge automático antes da revisão e dos gates externos.
 - Segurança/hardening: `PaymentReconciliation` agora exige valor e moeda presentes e compatíveis antes de marcar a fatura como paga; payload incompleto/divergente recebe `amount_mismatch`. `SubscriptionService` bloqueia a criação concorrente de assinaturas em andamento por lock da linha do cliente.
 - API: adicionados `SecurityBoundaryTest.php` e caso de webhook sem dados financeiros completos em `CommercialTest.php`. Os testes não foram executados porque PHP, Composer e PHPUnit não estão disponíveis neste executor.
-- Automação: `node scripts/qa-static.mjs --run-frontend` executado com **17 PASS, 0 FAIL e 2 BLOCKED**; valida estrutura, lockfiles, segredos, fronteiras de autenticação, OpenAPI, backlog QA e hardening financeiro, além de executar Admin/TV. Os bloqueios foram PHP/Composer e cliente MySQL ausentes; o modo `--strict` transforma esses bloqueios em falha.
+- Automação: `node scripts/qa-static.mjs --run-frontend` executado com **19 PASS, 0 FAIL e 2 BLOCKED** nesta continuação; valida estrutura, lockfiles, segredos, fronteiras de autenticação, headers, MIME de upload, OpenAPI, backlog QA e hardening financeiro, além de executar Admin/TV. Os bloqueios foram PHP/Composer e cliente MySQL ausentes; o modo `--strict` transforma esses bloqueios em falha.
 - Contrato/documentação: criado `docs/qa/README.md` com matriz QA-01–QA-08, pré-requisitos, comandos, evidências, critérios de segurança, jornada comercial/TV, storage, custo, deploy, rollback e aceite.
 - Não verificado/bloqueado: MySQL e concorrência real, Mercado Pago sandbox, AWS/S3/IAM, FFmpeg/ZipArchive/filas, SMTP, browser E2E, carga, Smart TVs físicas, backup/restore, deploy/HTTPS e produção. A automação estática não substitui esses gates.
 - Percentual oficial: 0/59 código verificado e 0/8 homologação verificada. QA-01 entra em revisão técnica; QA-02–QA-08 permanecem bloqueados até o ambiente e as autorizações existirem.
+
+## Continuação ME-06 — hardening QA-01
+
+- API: headers globais de segurança registrados no bootstrap; HSTS condicional a HTTPS; rate limit de mídia do player com chave derivada de IP/dispositivo; upload de mídia com MIME detectado no servidor, arquivo não vazio e extensão canônica.
+- Testes: `SecurityBoundaryTest.php` ganhou cobertura dos headers e do comportamento de HSTS sobre HTTP. PHP/PHPUnit continuam não executáveis neste executor sem o binário PHP.
+- Automação: `qa-static.mjs` passou a verificar registro dos headers, CORS sem wildcard com credenciais, endurecimento do upload e arquivos de configuração obrigatórios.
+- Não verificado: runtime PHP, MySQL, proxy HTTPS real, browser E2E, S3, workers, Smart TVs e demais gates externos. Não promover os checks estáticos a homologação.
 

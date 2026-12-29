@@ -30,6 +30,8 @@ A suíte usa SQLite em memória para feedback rápido. Isso não substitui o gat
 
 Para a ME-06, executar também na raiz `node scripts/qa-static.mjs --run-frontend --strict` e seguir o [runbook de QA](../docs/qa/README.md). Um bloqueio externo deve permanecer registrado como bloqueio, nunca como teste aprovado.
 
+A API registra headers globais de segurança; HSTS só aparece em requisições HTTPS. Upload de mídia usa MIME detectado no servidor, rejeita arquivo vazio e deriva a extensão de uma lista canônica, sem confiar no nome ou MIME informado pelo cliente.
+
 ## Segurança
 
 O painel não usa JWT. Login/logout e 2FA são endpoints Fortify sob /api/v1/auth; as rotas protegidas usam cookie de sessão web, e mutações exigem o cookie/token CSRF Sanctum. Não enviar Authorization: Bearer para estas rotas. Segredos de integração são cifrados no banco e somente o estado configured volta para o frontend.

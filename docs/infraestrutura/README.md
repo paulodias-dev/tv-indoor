@@ -13,6 +13,10 @@ S3 privado, IAM mínimo e prefixos/opacidade; CORS necessário ao player, signed
 ## Jobs e agendamento
 Workers com timeouts/retries/backoff específicos: e-mail, renderização FFmpeg, cancelamento/retirada de mídia, reconciliar S3, export ZIP, processar eventos/BI, cobrança e webhooks. Limite de concorrência/cotas, monitorar failed jobs, idempotência e escopo. Scheduler vence/avisa/suspende, reconcilia, agrega, limpa temporários e retém logs; locks contra duplicação, timezone explícito.
 Redis opcional inicialmente; banco como fila/cache se suficiente, não introduzir infraestrutura adicional por antecipação.
+## Segurança de transporte e resposta
+
+A API adiciona headers globais `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e uma política mínima de conteúdo. HSTS é emitido somente quando a requisição já está em HTTPS e pode ser controlado por `SECURITY_HSTS`; nunca usar HSTS como substituto de certificado válido. CORS permanece sem wildcard quando cookies stateful estão habilitados, e a SPA deve usar proxy de mesma origem ou uma lista de origens explicitamente autorizada.
+
 ## Implantação e recuperação
 Checklist: permissões, HTTPS, MySQL real, migrações não destrutivas, build lockado, APP_DEBUG false, workers/scheduler vivos, e-mail, sandbox gateway, bucket policy, teste pareamento, backup/restauração de DB e arquivos necessários, alerta e rollback. Backups operacionais incluem banco e metadados; distinguir dos downloads de mídia do cliente; validar RPO/RTO e retenção com proprietário. Backup de credenciais/chaves protegido. Rollback não deve apagar pagamentos recebidos nem misturar ambiente de gateway. Monitorar taxas de erro, latência, fila, falhas, offline, storage/egress, webhooks; alertas sem segredos.
 ## Gates externos
