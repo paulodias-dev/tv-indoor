@@ -63,7 +63,7 @@ Continuar a ME-06 a partir da branch `feat/me06-qa-certificacao` e do PR que ser
 
 ## Evidência ME-06 — QA, segurança e ativação em execução
 
-- Base lógica: PR #7 incorporado na cadeia, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch de trabalho `feat/me06-qa-certificacao` criada sobre o estado local equivalente ao head `ce7404e7d97f4ab1bd831749d4966f93df19936`. PR desta entrega ainda será aberto sem draft e sem merge automático.
+- Base lógica: PR #7 incorporado na cadeia, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch `feat/me06-qa-certificacao` sobre o head `ce7404e7d97f4ab1bd831749d4966f93df19936`; PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft e sem merge automático, commit `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
 - Hardening API: reconciliação Mercado Pago não confirma pagamento sem valor/moeda válidos e iguais à fatura; tentativa incompleta/divergente permanece `amount_mismatch`. Criação de assinatura usa lock transacional da linha do cliente para reduzir duplicidade concorrente.
 - Segurança/testes: `SecurityBoundaryTest.php` cobre anonimato, fronteira matriz/cliente, proteção de configurações e separação da credencial de TV; `CommercialTest.php` cobre webhook aprovado sem dados financeiros completos. PHP/PHPUnit não puderam ser executados neste executor.
 - Automação e documentação: `scripts/qa-static.mjs` com modo JSON/strict/frontend; `docs/qa/README.md` com os oito gates, critérios, comandos e protocolo de evidência; README de scripts, API, Admin, arquitetura, financeiro, backlog, roadmap e qualidade atualizados.

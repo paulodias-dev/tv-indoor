@@ -67,6 +67,7 @@ Comandos reprodutíveis em README de cada app; testar install/lock, PHP lint/tes
 
 ## Evidência ME-06 em execução
 
+- PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft sobre `feat/me05-bi-operacao`; não fazer merge automático antes da revisão e dos gates externos.
 - Segurança/hardening: `PaymentReconciliation` agora exige valor e moeda presentes e compatíveis antes de marcar a fatura como paga; payload incompleto/divergente recebe `amount_mismatch`. `SubscriptionService` bloqueia a criação concorrente de assinaturas em andamento por lock da linha do cliente.
 - API: adicionados `SecurityBoundaryTest.php` e caso de webhook sem dados financeiros completos em `CommercialTest.php`. Os testes não foram executados porque PHP, Composer e PHPUnit não estão disponíveis neste executor.
 - Automação: `node scripts/qa-static.mjs --run-frontend` executado com **17 PASS, 0 FAIL e 2 BLOCKED**; valida estrutura, lockfiles, segredos, fronteiras de autenticação, OpenAPI, backlog QA e hardening financeiro, além de executar Admin/TV. Os bloqueios foram PHP/Composer e cliente MySQL ausentes; o modo `--strict` transforma esses bloqueios em falha.

@@ -60,7 +60,7 @@ Restrições: escopo e permissões devem ser revalidados em ambiente PHP/MySQL; 
 
 ## Checkpoint desta ME-06
 
-Base lógica: PR #7 incorporado, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch de trabalho `feat/me06-qa-certificacao`, sobre o estado funcional do head `ce7404e7d97f4ab1bd831749d4966f93df19936`. O PR desta macro será aberto sem draft e sem merge automático.
+Base lógica: PR #7 incorporado, merge SHA `d995dcaa81ad81e8280a932b689959cc2f70efe7`; branch de trabalho `feat/me06-qa-certificacao`, sobre o estado funcional do head `ce7404e7d97f4ab1bd831749d4966f93df19936`. PR [#9](https://github.com/paulodias-dev/tv-indoor/pull/9) aberto sem draft e sem merge automático; commit da entrega `fd6b62f1f2c1a61990d0d2b2bc9a279d38401cbe`.
 
 Implementado nesta etapa: hardening de reconciliação financeira e criação concorrente de assinatura; testes negativos de fronteira de segurança, webhook incompleto e separação painel/player; verificador estático QA com JSON, strict e execução opcional dos frontends; runbook profissional QA-01–QA-08; atualização de backlog, roadmap, histórico, qualidade, arquitetura, regras financeiras e READMEs.
 
