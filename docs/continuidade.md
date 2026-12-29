@@ -40,7 +40,7 @@ Evidências: Admin `npm test` 5/5 e `npm run build` aprovados; OpenAPI YAML vál
 
 ## Checkpoint desta ME-04
 
-Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, branch `feat/me03-midias-publicidade`, PR #5 aberto sem draft e sem merge automático. Branch de trabalho: `feat/me04-tv-player`; abrir PR encadeado com base `feat/me03-midias-publicidade`. Não trocar para `main`, porque a cadeia anterior ainda não foi incorporada.
+Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, branch `feat/me03-midias-publicidade`, PR #5 aberto sem draft e sem merge automático. Branch de trabalho: `feat/me04-tv-player`; PR [#6](https://github.com/paulodias-dev/tv-indoor/pull/6) aberto sem draft, head `ea458781b396b8a29ce6de56c508b9cf990cd3a4`, base `feat/me03-midias-publicidade`. Não trocar para `main`, porque a cadeia anterior ainda não foi incorporada.
 
 Implementado nesta macro: runtime de TV em migration/modelos/serviços/controllers; pareamento público com código e segredo de polling; aprovação remota com cliente/ponto/cota; credencial opaca exclusiva, hash/rotação/revogação; player com sessão, manifesto, mídia assinada, loop, fallback, preload limitado, heartbeat, comandos/ACK e playback em lote deduplicado; monitoramento Admin com resumo, filtros, drilldown e revogação; OpenAPI e documentação atualizados.
 

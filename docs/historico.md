@@ -41,7 +41,7 @@ Revisar a sequência ME-01 → ME-02; validar dependências efetivas, banco real
 
 ## Evidência ME-04 — player, pareamento e monitoramento em revisão
 
-- Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, na cadeia `feat/me03-midias-publicidade`; branch de trabalho `feat/me04-tv-player`. O PR da ME-03 continua aberto e a ME-04 será aberta encadeada sobre ele, sem rebase para `main` e sem merge automático.
+- Base lógica: head remoto da ME-03 `c2900ef87bc0d9bcad209ec3c979d74de4a072bc`, na cadeia `feat/me03-midias-publicidade`; branch `feat/me04-tv-player`; PR [#6](https://github.com/paulodias-dev/tv-indoor/pull/6) aberto sem draft, head `ea458781b396b8a29ce6de56c508b9cf990cd3a4`, base `feat/me03-midias-publicidade`. O PR da ME-03 continua aberto; não rebasear para `main` nem fazer merge automático.
 - API: migration de runtime (`tv_pairings`, `tv_credentials`, `tv_states`, `tv_sessions`, `tv_commands`, `tv_play_events`); credencial opaca com hash/rotação/revogação; pareamento público com segredo de polling; aprovação remota atômica; middleware de credencial do player; manifesto próprio com URL assinada; heartbeat, sessões, comandos/ACK, eventos de playback deduplicados e monitoramento com resumo/drilldown.
 - Admin: `TvMonitoring.tsx` conectado ao shell, pendências de pareamento, aprovação por código/cliente/ponto, status online/atrasada/offline/nunca conectada, contratado versus cadastrado/online, comandos play/pausa/sync e revogação.
 - TV: player real em `tv/src/main.tsx`, pareamento/código, claim de credencial, sessão, manifesto, loop de imagem/vídeo/áudio, preload Cache Storage limitado, heartbeat, comandos, telemetria e recuperação de credencial/rede. A tela institucional/neutra não revela inadimplência.
